@@ -1,0 +1,96 @@
+[SIZE=5][B][COLOR="#E8D49E"]DailyTracker[/COLOR][/B][/SIZE]
+[I]Low-overhead multi-account & multi-server daily, crafting, trait research, transmute, event, zone, skill-line, set station, stickerbook, and mail-expiration tracker for ESO (PC Keyboard, PC Gamepad & Console PS5 / Xbox).[/I]
+
+[B]Author:[/B] @Montedono  |  [B]Version:[/B] 1.0.0  |  [B]API Version:[/B] 101051 / 101052
+
+[SIZE=4][B][COLOR="#88CCFF"]Overview[/COLOR][/B][/SIZE]
+[B]DailyTracker[/B] gives you a clean, spreadsheet-style dashboard across [B]all accounts and characters[/B] — spanning [B]NA, EU, and PTS[/B] with accurate per-server UTC daily resets, shipped with a unified [I]DailyTracker.addon[/I] manifest for [B]PC Keyboard, PC Gamepad, and Console (PS5 / Xbox)[/B]. It is engineered for near-zero overhead with no continuous [I]OnUpdate[/I] polling loops, no idle work while closed, and zone-scoped listeners for Dragonguard Sanctum and your Primary Home.
+
+[SIZE=4][B][COLOR="#88CCFF"]Highlights[/COLOR][/B][/SIZE]
+[LIST]
+[*][B]PC Keyboard, PC Gamepad & Console Ready:[/B] Unified [I]DailyTracker.addon[/I] manifest with zero required dependencies, native Gamepad UI registered under [I]Journal -> DailyTracker[/I] in [I]MAIN_MENU_GAMEPAD[/I], 2D D-Pad & Left Stick navigation, live [I]GAMEPAD_RIGHT_TOOLTIP[/I] details, contextual Actions dialog, and [B]LibHarvensAddonSettings[/B] support.
+[*][B]Multi-Account & NA/EU/PTS Megaservers:[/B] Shared [I]DailyTrackerData[/I] with dedicated Primary & Alternate tabs (one-time login auto-assign), combined Vanity tabs, and exact UTC reset boundaries (10:00 UTC NA/PTS, 03:00 UTC EU).
+[*][B]Auto-Hiding TO DO Section:[/B] Automatically mirrors rows with active [COLOR="#F08228"][B]TURN IN[/B][/COLOR] quests or [COLOR="#EE7777"][B]DO THIS[/B][/COLOR] flags to the top of character pages (even when home sections are collapsed), with off-screen [B]<N / >M[/B] indicators.
+[*][B]Crafting, Trait Research & Riding:[/B] 7-segment [B]BCWJAEP[/B] Writs (rotation-cycle-aware banked writs) & Leveled mastery, 4-segment [B]BCWJ[/B] Trait Research with [COLOR="#5C94A8"][B][Nirnhoned][/B][/COLOR] styling, 20h Research Scroll cooldowns, and Riding ([I]AVAIL[/I] / [I]MM/DD[/I] + [I]NN/NN/NN[/I] or [I]MAX[/I]).
+[*][B]Dailies, Events, Zones & Skills:[/B] Core dailies, LFG transmutables, dynamic Holiday/Cyrodiil/IC events, 17 DLC/Chapter zones split by Delve / World Boss / World Event, plus Character Level, Companions, and Skill Lines (auto-hiding maxed rows).
+[*][B]Account Rows & Alert Strip:[/B] Daily Login, live Clear Email + daily-reset hireling expiry inference, permanent Companion Keepsake Buffs, and Set Stations summary.
+[*][B]Set Stations & Stickerbook Tabs:[/B] Primary Home Grand Master [I]B/C/W/J[/I] attunements, plus cross-account Stickerbook ([I]Transmute Crystals[/I], slash-aligned [I]N/M XX%[/I], [I]Undaunted Keys[/I] & 3 collapsible curated Coffer NPCs).
+[*][B]Fast Customization:[/B] Collapsible/reorderable sections, drag-and-drop tabs & columns, entire-row [I]Do This[/I] flagging, [B]Hidden (N)[/B] quick-restore, and standalone or optional [B]LibExtendedJournal[/B] tab mode.
+[/LIST]
+
+[SIZE=4][B][COLOR="#88CCFF"]Dependencies[/COLOR][/B][/SIZE]
+All dependencies are [B]optional[/B] — DailyTracker runs standalone with a built-in UTC server-reset fallback:
+[LIST]
+[*][B]Settings (Recommended):[/B] [B]LibAddonMenu-2.0[/B] (>= 41, PC Keyboard settings) and/or [B]LibHarvensAddonSettings[/B] (PC Gamepad & Console settings)
+[*][B]Optional Enhancements:[/B] [B]LibServerResetTime[/B] (>= 200000, server reset sync), [B]LibMultiAccountSets[/B] (PC cross-account Stickerbook), [B]LibExtendedJournal[/B] (Extended Journal tab), [B]LibQuestData[/B] (>= 279, non-EN title enrichment & [B]/dt verifyids[/B])
+[/LIST]
+[COLOR="#EED044"][B]Out-of-Date Library Note (API 101051 / 101052):[/B][/COLOR] Several optional libraries may still target an earlier APIVersion while remaining fully compatible. If any library shows out-of-date in ESO's Add-Ons menu, check [B]"Allow Out-of-Date Add-ons"[/B].
+
+[SIZE=4][B][COLOR="#88CCFF"]Slash Commands & Controls[/COLOR][/B][/SIZE]
+All subcommands work with both [B]/dt[/B] (if unclaimed) and [B]/dailytracker[/B]:
+[LIST]
+[*][B]/dt[/B] — Toggle the DailyTracker grid (Keyboard window or Gamepad scene)
+[*][B]/dt settings[/B] — Open settings panel (LAM2 in Keyboard mode, [B]LibHarvensAddonSettings[/B] in Gamepad mode; aliases [B]/dt config[/B], [B]/dt options[/B])
+[*][B]/dt refresh[/B] — Snapshot current character & account ([B]/dt scan[/B])
+[*][B]/dt alerts[/B] — Print cross-account mail & login alerts to chat
+[*][B]/dt verifyids[/B] — Verify catalog quest, achievement & skill IDs
+[*][B]/dt forget <NA|EU|PTS> <@account>[/B] — Remove stored data & orphaned UI state for an account
+[*][B]/dt help[/B] — Show slash command help
+[/LIST]
+[B]PC Keybind:[/B] [I]Controls -> Keybindings -> General -> DailyTracker -> Toggle DailyTracker[/I]
+[B]Gamepad / Console Menu:[/B] [I]Main Menu -> Journal -> DailyTracker[/I]
+
+[SIZE=4][B][COLOR="#88CCFF"]Reference Guides[/COLOR][/B][/SIZE]
+
+[SPOILER="Tracked Sections & Rows"]
+[LIST]
+[*][B]TO DO (Auto-Hiding):[/B] Mirrors any visible row with an active [COLOR="#F08228"][B]TURN IN[/B][/COLOR] quest or [COLOR="#EE7777"][B]DO THIS[/B][/COLOR] priority flag, with off-screen [B]<N / >M[/B] indicators and hover tooltips naming flagged characters.
+[*][B]CRAFTING & RIDING:[/B] [B]Crafting[/B] (7-segment [I]BCWJAEP[/I] writs, certifications, rotation-cycle-aware banked & ready-to-turn-in status), [B]Leveled[/B] (rank & passive mastery), [B]Trait Research[/B] (4-segment [I]BCWJ[/I], offline finish adjustment, [COLOR="#5C94A8"][B][Nirnhoned][/B][/COLOR] tint), [B]Research Scroll[/B] (20h cooldown auto-scan from bag/bank + manual [I]+20h[/I]), and [B]Riding[/B] ([I]AVAIL[/I] / [I]MM/DD[/I] + [I]NN/NN/NN[/I] speed/stam/carry or [I]MAX[/I]).
+[*][B]DAILY ACTIVITIES:[/B] Shadowy Supplier (Remains-Silent), Dragonguard Sanctum, Dragonguard Chest (per-character achievement [I]2612[/I] 30-quest eligibility, account-wide daily loot, auto-hides when done), Tales of Tribute (account-wide unlock aware), Undaunted Pledges (Maj, Glirion, Urgarlag), Infinite Archive, Random Dungeon ([I]MM/DD[/I]), and Random Battleground ([I]MM/DD[/I]).
+[*][B]EVENT DAILIES (Dynamic):[/B] Holiday, seasonal & PvP events (Witches / Hollowjack, New Life / Old Life, Jester's, Whitestrake's & Cyrodiil towns, Imperial City / Sewers, Jubilee, Zeal of Zenithar, etc.) shown while active, within lookback, overridden, or pinned.
+[*][B]ZONE DAILIES (Dynamic):[/B] 17 DLC/Chapter zones cleanly split by [B]Delve[/B], [B]World Boss[/B], and [B]World Event[/B] (Abyssal Geyser, Dragon Hunt, Harrowstorm, Volcanic Vent, Bastion Nymic, Mirrormoor, Siege Camp).
+[*][B]SKILLS & MASTERY:[/B] [B]Character Level[/B] (Lv 50 + CP tooltip), [B]Companions[/B] (all 8 per-character summonable unlocks), Class/Subclass Mastery (Vengeance PvP safe), Excavation/Scrying, Legerdemain (+ daily fence/launder), Dark Brotherhood (+ Sacraments), Alliance War, Fighters, Mages, Psijic, Thieves (+ Heists), and Undaunted Delve. Maxed rows auto-hide unless pinned.
+[*][B]ACCOUNT ROWS:[/B] [B]Daily Login[/B] (last login date), [B]Clear Email[/B] (live mailbox scan flushed on close + daily-reset hireling expiry inference + unread count), [B]Comp Buffs[/B] (all 8 permanent keepsake passives), and [B]Set Stations[/B] summary.
+[*][B]SET STATIONS & STICKERBOOK TABS:[/B] Dedicated cross-account [B]Set Stations[/B] tab (Primary Home Grand Master [I]B/C/W/J[/I] stations + filter modes) and [B]Stickerbook[/B] tab ([B]Transmute Crystals[/B] top row, slash-aligned [I]N/M XX%[/I] categories, [B]Undaunted Keys[/B], and 3 collapsible curated Coffer NPCs).
+[/LIST]
+[/SPOILER]
+
+[SPOILER="Controls (PC Keyboard & Gamepad / Console)"]
+[LIST]
+[*][B]PC Right-Click Cell:[/B] [I]Flag 'Do This' (Pink)[/I], [I]Mark N/A[/I], [I]Mark Done Today (Manual)[/I] (auto-clears at server reset), [I]Clear All Overrides[/I], plus [I]Record Research Scroll Used Now (+20h)[/I] / [I]Clear[/I] on Research Scroll cells.
+[*][B]PC Right-Click Row Label:[/B] [I]Flag Entire Row 'Do This' (Pink)[/I], [I]Clear 'Do This' on Entire Row[/I], [I]Pin Row (Always Show)[/I], and [I]Hide Row[/I] (or [I]Hide from TO DO[/I] inside the TO DO section).
+[*][B]PC Section Headers, Tabs & Columns:[/B] Left-click section headers to collapse/expand; drag tabs or columns to reorder; right-click for Move, Hide, Reset Order, or meta-tab filters; click [B]Hidden (N)[/B] (or top-left corner) to restore hidden items.
+[*][B]Gamepad / Console Navigation:[/B] Open via [I]Journal -> DailyTracker[/I] (auto-focuses your active character). Move with [B]D-Pad[/B] or [B]Left Stick[/B], switch tabs with [B]LB / RB[/B], quick-toggle [I]Do This[/I] or cycle meta-tab filters with [B]X / Square[/B], expand/collapse sections or open the contextual [B]Actions[/B] menu (overrides, reorder, hide/restore, settings, refresh) with [B]A / Cross[/B] or [B]Y / Triangle[/B], and close with [B]B / Circle[/B].
+[/LIST]
+[/SPOILER]
+
+[SPOILER="Settings Overview"]
+Open via the header gear icon, [B]/dt settings[/B], Gamepad [I]Actions -> Settings[/I], or [I]Settings -> Addons -> DailyTracker[/I] (uses [B]LibAddonMenu-2.0[/B] in Keyboard mode and [B]LibHarvensAddonSettings[/B] in Gamepad / Console mode):
+[LIST]
+[*][B]Account Tiers:[/B] Primary & Alternate account tiers (deduplicated; one-time login auto-assign; unlisted accounts group into Vanity tabs; space-safe for Xbox Gamertags).
+[*][B]Daily Grid:[/B] Event & Zone Daily lookback (1–60 days, default 14), [I]Show Completely MAXed Skill Rows[/I] (default Off), and Reset Section/Tab Order buttons.
+[*][B]Mail Expiration & Alerts:[/B] Warning threshold (2–20d, default 7), Critical threshold (1–10d, default 3), and Vanity mail/login alert toggles.
+[*][B]Set Stations & Stickerbook:[/B] Display filters ([I]Missing Only / Only Show Available / Show All[/I] and [I]Incomplete Only / Summary Only / Show All[/I]), [I]Sort Urgarlag Coffers Alphabetically[/I], and the [B]Restore Hidden Items[/B] section (individual & Unhide All controls for Tabs, Rows, TO DO Rows, Character Columns, Set Station Columns, and Stickerbook Columns).
+[*][B]Integration & Debugging:[/B] [I]Register LibExtendedJournal Tab[/I] (requires /reloadui) and [I]Show All Possible Rows (Debug)[/I].
+[/LIST]
+[/SPOILER]
+
+[SPOILER="Color Legend"]
+[LIST]
+[*][COLOR="#44DD55"][B][DONE][/B][/COLOR] — Completed today / clean mail / logged in today
+[*][COLOR="#F08228"][B][TURN IN][/B][/COLOR] — Quest objectives complete — ready to turn in for reward (orange cell #CC5C12; also surfaced in TO DO)
+[*][COLOR="#EED044"][B][Started Today][/B][/COLOR] — Quest in progress today / open research slot / mail within warning threshold
+[*][COLOR="#CC88BB"][B][Started Earlier][/B][/COLOR] — Banked quest in journal from an earlier server day
+[*][COLOR="#33CCDD"][B][MAX][/B][/COLOR] — Maxed riding / crafting / trait research / skill line / class mastery / companions
+[*][COLOR="#5C94A8"][B][Nirnhoned][/B][/COLOR] — Trait research: only Nirnhoned traits remaining
+[*][COLOR="#CC44CC"][B][LOW LVL][/B][/COLOR] — Character below required level (e.g. Lv 10 LFG, Lv 45 Pledges, sub-50)
+[*][COLOR="#EE7777"][B][DO THIS][/B][/COLOR] — Manually flagged priority cell (also surfaced in TO DO)
+[*][COLOR="#FF5555"][B][Mail <=3d][/B][/COLOR] — Mail within critical expiry threshold or expired
+[*][COLOR="#CCCCCC"][B][AVAIL / READY][/B][/COLOR] — Eligible daily task or scroll ready now
+[*][COLOR="#AAAAAA"][B][N/A][/B][/COLOR] — Locked / uncertified / manually marked N/A
+[/LIST]
+[/SPOILER]
+
+[SIZE=3][B]License & Legal Disclaimer[/B][/SIZE]
+Released under the [B]MIT License[/B] (Copyright © 2026 @Montedono).
+[SIZE=1]This Add-on is not created by, affiliated with or sponsored by ZeniMax Media Inc. or its affiliates. The Elder Scrolls® and related logos are registered trademarks or trademarks of ZeniMax Media Inc. in the United States and/or other countries. All rights reserved. Full terms: [URL="https://account.elderscrollsonline.com/add-on-terms"]https://account.elderscrollsonline.com/add-on-terms[/URL][/SIZE]
