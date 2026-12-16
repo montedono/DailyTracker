@@ -851,13 +851,34 @@ function DataStore.DeleteAccount(server, accountName)
                 end
             end
         end
-        if type(settings.hiddenStickerbookCols) == "table" then
-            settings.hiddenStickerbookCols[acctColKey] = nil
+        local stillInLMAS = false
+        if DataStore.GetStickerbookColumns then
+            local allSBCols = DataStore.GetStickerbookColumns(true)
+            if type(allSBCols) == "table" then
+                for _, col in ipairs(allSBCols) do
+                    if col and col.colId == acctColKey and col.inLMAS then
+                        stillInLMAS = true
+                        break
+                    end
+                end
+            end
         end
-        if type(settings.stickerbookColOrder) == "table" then
-            for i = #settings.stickerbookColOrder, 1, -1 do
-                if settings.stickerbookColOrder[i] == acctColKey then
-                    table.remove(settings.stickerbookColOrder, i)
+        if stillInLMAS then
+            -- Account still exists in LibMultiAccountSets: leave/mark it hidden on the
+            -- Stickerbook tab instead of unhiding it (user can still unhide it later).
+            if type(settings.hiddenStickerbookCols) ~= "table" then
+                settings.hiddenStickerbookCols = {}
+            end
+            settings.hiddenStickerbookCols[acctColKey] = true
+        else
+            if type(settings.hiddenStickerbookCols) == "table" then
+                settings.hiddenStickerbookCols[acctColKey] = nil
+            end
+            if type(settings.stickerbookColOrder) == "table" then
+                for i = #settings.stickerbookColOrder, 1, -1 do
+                    if settings.stickerbookColOrder[i] == acctColKey then
+                        table.remove(settings.stickerbookColOrder, i)
+                    end
                 end
             end
         end
