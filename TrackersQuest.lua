@@ -293,6 +293,9 @@ local function RecordQuestStarted(charRec, classified, questName, questId, today
     local rec = ResolveQuestBucket(charRec, classified, true)
     if not rec then return end
     MarkTaskQuestStarted(rec, qKey, questName, questId, effectiveStartDay, isPickup, isReady)
+    if classified.kind == "event" and isPickup then
+        rec.acceptedDay = todayKey
+    end
     if classified.kind == "task" then
         PropagateTaskUnlock(charRec, classified.taskKey)
     end

@@ -93,6 +93,9 @@ local SEASONAL_HOLIDAY_EVENTS = {
     evt_jesters            = true,
     evt_jubilee            = true,
     evt_zenithar           = true,
+    evt_whitestrake        = true,
+    evt_undaunted_event    = true,
+    evt_pan_tamriel        = true,
 }
 
 local function IsSeasonalHolidayEvent(evtKey)
@@ -202,11 +205,20 @@ end
 
 local function IsEventRecRecentlyActive(evtRec, todayKey, lookbackDays)
     if type(evtRec) ~= "table" then return false end
-    if HasActiveQuestEntry(evtRec) and evtRec.startedDay then
-        return true
+    -- Require a live quest pickup (acceptedDay) or completion (doneDay) within a tight window
+    -- so pre-existing banked journal quests cannot mark an off-season festival as active.
+    local activeWindow = math.min(math.max(tonumber(lookbackDays) or 14, 0), 2)
+    if type(evtRec.acceptedDay) == "number" then
+        local age = DT.ResetTime.DaysBetweenKeys(todayKey, evtRec.acceptedDay)
+        if age >= 0 and age <= activeWindow then
+            return true
+        end
     end
-    if type(evtRec.doneDay) == "number" and DT.ResetTime.DaysBetweenKeys(todayKey, evtRec.doneDay) <= lookbackDays then
-        return true
+    if type(evtRec.doneDay) == "number" then
+        local age = DT.ResetTime.DaysBetweenKeys(todayKey, evtRec.doneDay)
+        if age >= 0 and age <= activeWindow then
+            return true
+        end
     end
     return false
 end

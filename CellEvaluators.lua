@@ -221,7 +221,7 @@ local function EvalStandardDailyTask(charRec, taskRec, rowId, todayKey, opts, to
         end
     elseif startedDay then
         cell.text = (startedDay == todayKey and todayStr) or DT.ResetTime.FormatDayKey(startedDay)
-        if isReady then
+        if isReady and opts.isAvailable ~= false then
             cell.bg = RowBuilder.COLORS.READY_TURN_IN
             cell.fg = TEXT_NORMAL
             cell.isReadyTurnIn = true
@@ -232,19 +232,20 @@ local function EvalStandardDailyTask(charRec, taskRec, rowId, todayKey, opts, to
         end
         cell.tooltipFunc = function()
             local questLabel = (taskRec and taskRec.questName) and ("\nQuest: " .. taskRec.questName) or ""
-            return string.format("%s\n%s%s", title, FormatActiveQuestStatus(startedDay, todayKey, isReady), questLabel)
+            local offSeasonNote = (opts.isAvailable == false) and "\nSeasonal event is not currently active" or ""
+            return string.format("%s\n%s%s%s", title, FormatActiveQuestStatus(startedDay, todayKey, isReady), questLabel, offSeasonNote)
         end
     elseif opts.isAvailable == false then
-        cell.text = "--"
-        cell.bg = RowBuilder.COLORS.NEUTRAL
-        cell.fg = TEXT_DIM
+        cell.text = "N/A"
+        cell.bg = RowBuilder.COLORS.NA
+        cell.fg = TEXT_NA
         cell.isUnavailable = true
         cell.tooltipFunc = function()
             if doneDay then
-                return string.format("%s\nSeasonal event (only available during active festival)\nLast completed: %s",
+                return string.format("%s\nSeasonal event (not currently active)\nLast completed: %s",
                     title, DT.ResetTime.FormatDayKey(doneDay))
             end
-            return string.format("%s\nSeasonal event (only available during active festival)", title)
+            return string.format("%s\nSeasonal event (not currently active)", title)
         end
     else
         cell.text = "AVAIL"
