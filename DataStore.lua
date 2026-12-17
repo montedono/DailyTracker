@@ -64,6 +64,29 @@ local ACCOUNT_MAP_KEYS = {
 }
 
 local STATION_KEYS = { "blacksmithing", "clothing", "woodworking", "jewelry" }
+local RESEARCH_OPTIONAL_TRAITS = {
+    { key = "nirnhoned",    label = "B/C/W: Nirnhoned",      shortLabel = "Nirnhoned",    group = "bcw" },
+    { key = "triune",       label = "Jewelry: Triune",       shortLabel = "Triune",       group = "jewelry" },
+    { key = "swift",        label = "Jewelry: Swift",        shortLabel = "Swift",        group = "jewelry" },
+    { key = "protective",   label = "Jewelry: Protective",   shortLabel = "Protective",   group = "jewelry" },
+    { key = "bloodthirsty", label = "Jewelry: Bloodthirsty", shortLabel = "Bloodthirsty", group = "jewelry" },
+    { key = "harmony",      label = "Jewelry: Harmony",      shortLabel = "Harmony",      group = "jewelry" },
+    { key = "infused",      label = "Jewelry: Infused",      shortLabel = "Infused",      group = "jewelry" },
+}
+local VALID_OPTIONAL_RESEARCH_TRAIT = {}
+for _, spec in ipairs(RESEARCH_OPTIONAL_TRAITS) do
+    VALID_OPTIONAL_RESEARCH_TRAIT[spec.key] = true
+end
+local DEFAULT_OPTIONAL_RESEARCH_TRAITS = {
+    nirnhoned  = true,
+    triune     = true,
+    swift      = true,
+    protective = true,
+}
+local EMPTY_OPTIONAL_RESEARCH_TRAITS = {}
+
+DataStore.RESEARCH_OPTIONAL_TRAITS = RESEARCH_OPTIONAL_TRAITS
+DataStore.DEFAULT_OPTIONAL_RESEARCH_TRAITS = DEFAULT_OPTIONAL_RESEARCH_TRAITS
 local PREFERRED_SERVERS = { "NA", "EU", "PTS" }
 local SERVER_RANK = { NA = 1, EU = 2, PTS = 3 }
 local TIER_RANK = { primary = 1, alternate = 2, vanity = 3 }
@@ -370,6 +393,19 @@ local function EnsureCharacterFields(charRec, server, displayAccount, charId)
     if type(tr.unstartedTotal) ~= "number" then tr.unstartedTotal = 0 end
     if type(tr.unstartedNonNirnhoned) ~= "number" then tr.unstartedNonNirnhoned = 0 end
     if type(tr.crafts) ~= "table" then tr.crafts = {} end
+
+    -- Optional research traits per character (nil = column default; {} = all traits required)
+    if charRec.researchOptionalTraits ~= nil then
+        if type(charRec.researchOptionalTraits) ~= "table" then
+            charRec.researchOptionalTraits = nil
+        else
+            for k, v in pairs(charRec.researchOptionalTraits) do
+                if not VALID_OPTIONAL_RESEARCH_TRAIT[k] or v ~= true then
+                    charRec.researchOptionalTraits[k] = nil
+                end
+            end
+        end
+    end
 
     -- Research scroll cooldown (20h per craft / overall)
     if type(charRec.researchScroll) ~= "table" then charRec.researchScroll = {} end
@@ -692,6 +728,70 @@ function DataStore.SetResearchScrollCooldown(charRec, craftType, readyAt)
     end
 
     return true
+end
+
+-- Return true if charRec is the 1st character in a Primary or Alternate account's order (column 1).
+function DataStore.IsFirstPrimaryOrAltChar(charRec, server)
+    if type(charRec) ~= "table" or type(charRec.charId) ~= "string" or charRec.charId == "" then
+        return false
+    end
+    local acctName = charRec.account
+    if type(acctName) ~= "string" or acctName == "" then return false end
+    local tier = DataStore.GetAccountTier(acctName)
+    if tier ~= "primary" and tier ~= "alternate" then
+        return false
+    end
+    local srv = server or charRec.server or DT.server
+    local acctRec = DataStore.GetAccountRecord(srv, acctName, false)
+    if not acctRec or type(acctRec.characters) ~= "table" then return false end
+    local ordered = BuildOrderedCharIds(acctRec, { acctRec.charOrder })
+    return ordered[1] == charRec.charId
+end
+
+function DataStore.HasCustomResearchOptionalTraits(charRec)
+    return type(charRec) == "table" and type(charRec.researchOptionalTraits) == "table"
+end
+
+function DataStore.GetEffectiveOptionalResearchTraits(charRec, isFirstPrimaryOrAlt)
+    if type(charRec) == "table" and type(charRec.researchOptionalTraits) == "table" then
+        return charRec.researchOptionalTraits
+    end
+    if isFirstPrimaryOrAlt == nil and type(charRec) == "table" then
+        isFirstPrimaryOrAlt = DataStore.IsFirstPrimaryOrAltChar(charRec)
+    end
+    if isFirstPrimaryOrAlt then
+        return EMPTY_OPTIONAL_RESEARCH_TRAITS
+    end
+    return DEFAULT_OPTIONAL_RESEARCH_TRAITS
+end
+
+function DataStore.SetResearchOptionalTrait(charRec, traitKey, isOptional, isFirstPrimaryOrAlt)
+    if type(charRec) ~= "table" or not VALID_OPTIONAL_RESEARCH_TRAIT[traitKey] then
+        return false
+    end
+    if type(charRec.researchOptionalTraits) ~= "table" then
+        if isFirstPrimaryOrAlt == nil then
+            isFirstPrimaryOrAlt = DataStore.IsFirstPrimaryOrAltChar(charRec)
+        end
+        charRec.researchOptionalTraits = isFirstPrimaryOrAlt and {} or DeepCopy(DEFAULT_OPTIONAL_RESEARCH_TRAITS)
+    end
+    charRec.researchOptionalTraits[traitKey] = (isOptional == true) and true or nil
+    return true
+end
+
+function DataStore.SetResearchOptionalPreset(charRec, preset)
+    if type(charRec) ~= "table" then return false end
+    if preset == "reset" then
+        charRec.researchOptionalTraits = nil
+        return true
+    elseif preset == "all_required" then
+        charRec.researchOptionalTraits = {}
+        return true
+    elseif preset == "default_optional" then
+        charRec.researchOptionalTraits = DeepCopy(DEFAULT_OPTIONAL_RESEARCH_TRAITS)
+        return true
+    end
+    return false
 end
 
 -- Prune deleted characters and sync character-select order for the active account/server.

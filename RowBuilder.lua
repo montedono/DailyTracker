@@ -468,12 +468,30 @@ function RowBuilder.BuildRowsForTab(tab, characters, numVisibleCols, uiState)
         return cached
     end
 
+    local firstPrimaryOrAltCache = {}
+    local function IsFirstPrimaryOrAltForChar(charRec)
+        if not charRec or not charRec.charId then return false end
+        if tab.isCombinedVanity or (tab.tier ~= "primary" and tab.tier ~= "alternate") then
+            return false
+        end
+        local cached = firstPrimaryOrAltCache[charRec.charId]
+        if cached == nil then
+            if DT.DataStore and DT.DataStore.IsFirstPrimaryOrAltChar then
+                cached = DT.DataStore.IsFirstPrimaryOrAltChar(charRec, server) == true
+            else
+                cached = (realChars[1] == charRec)
+            end
+            firstPrimaryOrAltCache[charRec.charId] = cached
+        end
+        return cached
+    end
+
     -- 1. CRAFTING & RIDING SECTION
     local craftingRows = FilterMaxedRows({
         { id = "crafting", label = "Crafting", eval = function(c) return EvalCrafting(c, todayKey, HasJewelryAccessForChar(c), todayStr) end },
         { id = "craft_leveled", label = "Leveled", autoHideIfAllMax = true, eval = function(c) return EvalCraftingLeveled(c, todayKey, HasJewelryAccessForChar(c)) end },
-        { id = "trait_research", label = "Trait Research", autoHideIfAllMax = true, eval = function(c) return EvalTraitResearch(c, todayKey, now, HasJewelryAccessForChar(c)) end },
-        { id = "research_scroll", label = "Research Scroll", autoHideIfAllMax = true, eval = function(c) return EvalResearchScroll(c, todayKey, now, HasJewelryAccessForChar(c)) end },
+        { id = "trait_research", label = "Trait Research", autoHideIfAllMax = true, eval = function(c) return EvalTraitResearch(c, todayKey, now, HasJewelryAccessForChar(c), IsFirstPrimaryOrAltForChar(c)) end },
+        { id = "research_scroll", label = "Research Scroll", autoHideIfAllMax = true, eval = function(c) return EvalResearchScroll(c, todayKey, now, HasJewelryAccessForChar(c), IsFirstPrimaryOrAltForChar(c)) end },
         { id = "riding", label = "Riding", autoHideIfAllMax = true, eval = function(c) return EvalRiding(c, todayKey, now, server, todayStr, secsUntilReset) end },
     })
     BuildStandardSection("_sec_crafting", "CRAFTING & RIDING", craftingRows)

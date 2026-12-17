@@ -379,9 +379,18 @@ local function SnapshotCraftingLeveled(charRec)
 end
 I.SnapshotCraftingLeveled = SnapshotCraftingLeveled
 
-local function IsNirnhonedTrait(traitType)
-    return (ITEM_TRAIT_TYPE_ARMOR_NIRNHONED ~= nil and traitType == ITEM_TRAIT_TYPE_ARMOR_NIRNHONED)
-        or (ITEM_TRAIT_TYPE_WEAPON_NIRNHONED ~= nil and traitType == ITEM_TRAIT_TYPE_WEAPON_NIRNHONED)
+local OPTIONAL_TRAIT_TYPE_TO_KEY = {}
+if ITEM_TRAIT_TYPE_ARMOR_NIRNHONED ~= nil then OPTIONAL_TRAIT_TYPE_TO_KEY[ITEM_TRAIT_TYPE_ARMOR_NIRNHONED] = "nirnhoned" end
+if ITEM_TRAIT_TYPE_WEAPON_NIRNHONED ~= nil then OPTIONAL_TRAIT_TYPE_TO_KEY[ITEM_TRAIT_TYPE_WEAPON_NIRNHONED] = "nirnhoned" end
+if ITEM_TRAIT_TYPE_JEWELRY_TRIUNE ~= nil then OPTIONAL_TRAIT_TYPE_TO_KEY[ITEM_TRAIT_TYPE_JEWELRY_TRIUNE] = "triune" end
+if ITEM_TRAIT_TYPE_JEWELRY_SWIFT ~= nil then OPTIONAL_TRAIT_TYPE_TO_KEY[ITEM_TRAIT_TYPE_JEWELRY_SWIFT] = "swift" end
+if ITEM_TRAIT_TYPE_JEWELRY_PROTECTIVE ~= nil then OPTIONAL_TRAIT_TYPE_TO_KEY[ITEM_TRAIT_TYPE_JEWELRY_PROTECTIVE] = "protective" end
+if ITEM_TRAIT_TYPE_JEWELRY_BLOODTHIRSTY ~= nil then OPTIONAL_TRAIT_TYPE_TO_KEY[ITEM_TRAIT_TYPE_JEWELRY_BLOODTHIRSTY] = "bloodthirsty" end
+if ITEM_TRAIT_TYPE_JEWELRY_HARMONY ~= nil then OPTIONAL_TRAIT_TYPE_TO_KEY[ITEM_TRAIT_TYPE_JEWELRY_HARMONY] = "harmony" end
+if ITEM_TRAIT_TYPE_JEWELRY_INFUSED ~= nil then OPTIONAL_TRAIT_TYPE_TO_KEY[ITEM_TRAIT_TYPE_JEWELRY_INFUSED] = "infused" end
+
+local function GetOptionalTraitKey(traitType)
+    return traitType and OPTIONAL_TRAIT_TYPE_TO_KEY[traitType] or nil
 end
 
 local function RecomputeResearchScrollReadyAt(rs, now)
@@ -415,7 +424,9 @@ local function SnapshotTraitResearch(charRec, now)
         local maxSlots = (GetMaxSimultaneousSmithingResearch and GetMaxSimultaneousSmithingResearch(cType)) or 1
         if maxSlots < 1 then maxSlots = 1 end
 
-        local activeFinishes = {}
+        local activeEntries = {}
+        local missingByTrait = {}
+        local unstartedByTrait = {}
         local craftMissing = 0
         local craftNonNirnMissing = 0
         local craftUnstarted = 0
@@ -427,33 +438,49 @@ local function SnapshotTraitResearch(charRec, now)
             for traitIdx = 1, (numTraits or 0) do
                 local traitType, _, known = GetSmithingResearchLineTraitInfo(cType, lineIdx, traitIdx)
                 if not known then
-                    local isNirn = IsNirnhonedTrait(traitType)
+                    local optKey = GetOptionalTraitKey(traitType)
+                    local isNirn = (optKey == "nirnhoned")
                     craftMissing = craftMissing + 1
                     if not isNirn then
                         craftNonNirnMissing = craftNonNirnMissing + 1
                     end
+                    if optKey then
+                        missingByTrait[optKey] = (missingByTrait[optKey] or 0) + 1
+                    end
                     local _, remainingSecs = GetSmithingResearchLineTraitTimes(cType, lineIdx, traitIdx)
                     if remainingSecs and remainingSecs > 0 then
-                        table.insert(activeFinishes, now + remainingSecs)
+                        table.insert(activeEntries, { finTs = now + remainingSecs, traitKey = optKey or "" })
                     else
                         craftUnstarted = craftUnstarted + 1
                         if not isNirn then
                             craftUnstartedNonNirn = craftUnstartedNonNirn + 1
+                        end
+                        if optKey then
+                            unstartedByTrait[optKey] = (unstartedByTrait[optKey] or 0) + 1
                         end
                     end
                 end
             end
         end
 
-        table.sort(activeFinishes)
+        table.sort(activeEntries, function(a, b) return a.finTs < b.finTs end)
+        local activeFinishes = {}
+        local activeFinishTraits = {}
+        for idx = 1, #activeEntries do
+            activeFinishes[idx] = activeEntries[idx].finTs
+            activeFinishTraits[idx] = activeEntries[idx].traitKey
+        end
 
         crafts[spec.key] = {
             maxSlots = maxSlots,
             activeFinishes = activeFinishes,
+            activeFinishTraits = activeFinishTraits,
             totalMissing = craftMissing,
             nonNirnhonedMissing = craftNonNirnMissing,
             unstarted = craftUnstarted,
             unstartedNonNirnhoned = craftUnstartedNonNirn,
+            missingByTrait = missingByTrait,
+            unstartedByTrait = unstartedByTrait,
         }
 
         totalMissing = totalMissing + craftMissing

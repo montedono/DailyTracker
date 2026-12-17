@@ -178,6 +178,9 @@ local function MergeAccountRecords(dst, src)
                             end
                         end
                     end
+                    if newer.researchOptionalTraits == nil and type(older.researchOptionalTraits) == "table" then
+                        newer.researchOptionalTraits = DeepCopy(older.researchOptionalTraits)
+                    end
                     dst.characters[charId] = newer
                 end
             end
