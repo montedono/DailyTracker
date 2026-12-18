@@ -1097,7 +1097,7 @@ local function BuildOptionalTraitsDialogEntries()
         UI.Refresh(false)
     end)
 
-    AddDialogEntry(entries, "Default Optional (Nirn + Triune/Swift/Prot)", function()
+    AddDialogEntry(entries, (DT.DataStore.FormatDefaultOptionalTraitsLabel and DT.DataStore.FormatDefaultOptionalTraitsLabel()) or "Default Optional", function()
         DT.DataStore.SetResearchOptionalPreset(charRec, "default_optional")
         UI.Refresh(false)
     end)

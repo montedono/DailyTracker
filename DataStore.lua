@@ -31,6 +31,11 @@ local DEFAULT_SETTINGS = {
     showAllRows = false,
     showMaxedSkillRows = false,
     dateFormat = "MM/DD", -- "MM/DD" (default) or "DD/MM"
+    defaultOptionalJewelryTraits = {
+        triune = true,
+        swift = true,
+        protective = true,
+    },
     setStationsFilter = "missing", -- "missing" (default), "available", or "all"
     hiddenSetStationCols = {},
     setStationColOrder = {},
@@ -65,17 +70,21 @@ local ACCOUNT_MAP_KEYS = {
 
 local STATION_KEYS = { "blacksmithing", "clothing", "woodworking", "jewelry" }
 local RESEARCH_OPTIONAL_TRAITS = {
-    { key = "nirnhoned",    label = "B/C/W: Nirnhoned",      shortLabel = "Nirnhoned",    group = "bcw" },
-    { key = "triune",       label = "Jewelry: Triune",       shortLabel = "Triune",       group = "jewelry" },
-    { key = "swift",        label = "Jewelry: Swift",        shortLabel = "Swift",        group = "jewelry" },
-    { key = "protective",   label = "Jewelry: Protective",   shortLabel = "Protective",   group = "jewelry" },
-    { key = "bloodthirsty", label = "Jewelry: Bloodthirsty", shortLabel = "Bloodthirsty", group = "jewelry" },
-    { key = "harmony",      label = "Jewelry: Harmony",      shortLabel = "Harmony",      group = "jewelry" },
-    { key = "infused",      label = "Jewelry: Infused",      shortLabel = "Infused",      group = "jewelry" },
+    { key = "nirnhoned",    label = "B/C/W: Nirnhoned",      shortLabel = "Nirnhoned",    abbrev = "Nirn",  group = "bcw" },
+    { key = "triune",       label = "Jewelry: Triune",       shortLabel = "Triune",       abbrev = "Triune", group = "jewelry" },
+    { key = "swift",        label = "Jewelry: Swift",        shortLabel = "Swift",        abbrev = "Swift", group = "jewelry" },
+    { key = "protective",   label = "Jewelry: Protective",   shortLabel = "Protective",   abbrev = "Prot",  group = "jewelry" },
+    { key = "bloodthirsty", label = "Jewelry: Bloodthirsty", shortLabel = "Bloodthirsty", abbrev = "Bloodthirsty", group = "jewelry" },
+    { key = "harmony",      label = "Jewelry: Harmony",      shortLabel = "Harmony",      abbrev = "Harmony", group = "jewelry" },
+    { key = "infused",      label = "Jewelry: Infused",      shortLabel = "Infused",      abbrev = "Infused", group = "jewelry" },
 }
 local VALID_OPTIONAL_RESEARCH_TRAIT = {}
+local VALID_OPTIONAL_JEWELRY_TRAIT = {}
 for _, spec in ipairs(RESEARCH_OPTIONAL_TRAITS) do
     VALID_OPTIONAL_RESEARCH_TRAIT[spec.key] = true
+    if spec.group == "jewelry" then
+        VALID_OPTIONAL_JEWELRY_TRAIT[spec.key] = true
+    end
 end
 local DEFAULT_OPTIONAL_RESEARCH_TRAITS = {
     nirnhoned  = true,
@@ -84,6 +93,11 @@ local DEFAULT_OPTIONAL_RESEARCH_TRAITS = {
     protective = true,
 }
 local EMPTY_OPTIONAL_RESEARCH_TRAITS = {}
+local cachedDefaultOptionalTraits = nil
+
+local function InvalidateDefaultOptionalResearchTraitsCache()
+    cachedDefaultOptionalTraits = nil
+end
 
 DataStore.RESEARCH_OPTIONAL_TRAITS = RESEARCH_OPTIONAL_TRAITS
 DataStore.DEFAULT_OPTIONAL_RESEARCH_TRAITS = DEFAULT_OPTIONAL_RESEARCH_TRAITS
@@ -121,6 +135,7 @@ local DICT_MAP_KEYS = {
     sectionOrder = true,
     collapsedSections = true,
     tabOrder = true,
+    defaultOptionalJewelryTraits = true,
 }
 
 internal.SCHEMA_VERSION = SCHEMA_VERSION
@@ -552,6 +567,8 @@ internal.HasActiveOverrideFields = HasActiveOverrideFields
 internal.PruneExpiredOverrides = PruneExpiredOverrides
 internal.BuildOrderedCharIds = BuildOrderedCharIds
 internal.NormalizeCharOrder = NormalizeCharOrder
+internal.VALID_OPTIONAL_JEWELRY_TRAIT = VALID_OPTIONAL_JEWELRY_TRAIT
+internal.InvalidateDefaultOptionalResearchTraitsCache = InvalidateDefaultOptionalResearchTraitsCache
 
 function DataStore.GetSettings()
     return DataStore.settings
@@ -748,6 +765,73 @@ function DataStore.IsFirstPrimaryOrAltChar(charRec, server)
     return ordered[1] == charRec.charId
 end
 
+function DataStore.GetDefaultOptionalResearchTraits()
+    if cachedDefaultOptionalTraits then
+        return cachedDefaultOptionalTraits
+    end
+    local res = { nirnhoned = true }
+    local s = DataStore.settings
+    local src = (type(s) == "table" and type(s.defaultOptionalJewelryTraits) == "table")
+        and s.defaultOptionalJewelryTraits
+        or DEFAULT_SETTINGS.defaultOptionalJewelryTraits
+    for k, enabled in pairs(src) do
+        if enabled == true and VALID_OPTIONAL_JEWELRY_TRAIT[k] then
+            res[k] = true
+        end
+    end
+    cachedDefaultOptionalTraits = res
+    return res
+end
+
+function DataStore.GetDefaultOptionalJewelryTrait(traitKey)
+    if not VALID_OPTIONAL_JEWELRY_TRAIT[traitKey] then return false end
+    local s = DataStore.settings
+    local src = (type(s) == "table" and type(s.defaultOptionalJewelryTraits) == "table")
+        and s.defaultOptionalJewelryTraits
+        or DEFAULT_SETTINGS.defaultOptionalJewelryTraits
+    return src[traitKey] == true
+end
+
+function DataStore.SetDefaultOptionalJewelryTrait(traitKey, isOptional)
+    if not VALID_OPTIONAL_JEWELRY_TRAIT[traitKey] then return false end
+    local s = DataStore.settings
+    if type(s) ~= "table" then return false end
+    if type(s.defaultOptionalJewelryTraits) ~= "table" then
+        s.defaultOptionalJewelryTraits = DeepCopy(DEFAULT_SETTINGS.defaultOptionalJewelryTraits)
+    end
+    s.defaultOptionalJewelryTraits[traitKey] = (isOptional == true) and true or nil
+    InvalidateDefaultOptionalResearchTraitsCache()
+    return true
+end
+
+function DataStore.ResetDefaultOptionalJewelryTraits()
+    local s = DataStore.settings
+    if type(s) ~= "table" then return false end
+    s.defaultOptionalJewelryTraits = DeepCopy(DEFAULT_SETTINGS.defaultOptionalJewelryTraits)
+    InvalidateDefaultOptionalResearchTraitsCache()
+    return true
+end
+
+function DataStore.FormatDefaultOptionalTraitsLabel()
+    local defaultsMap = DataStore.GetDefaultOptionalResearchTraits()
+    local totalJewelry = 0
+    local enabled = {}
+    for _, spec in ipairs(RESEARCH_OPTIONAL_TRAITS) do
+        if spec.group == "jewelry" then
+            totalJewelry = totalJewelry + 1
+            if defaultsMap[spec.key] == true then
+                table.insert(enabled, spec.abbrev or spec.shortLabel or spec.key)
+            end
+        end
+    end
+    if #enabled == 0 then
+        return "Default Optional (Nirn)"
+    elseif #enabled >= totalJewelry then
+        return "Default Optional (Nirn + All Jewelry)"
+    end
+    return "Default Optional (Nirn + " .. table.concat(enabled, "/") .. ")"
+end
+
 function DataStore.HasCustomResearchOptionalTraits(charRec)
     return type(charRec) == "table" and type(charRec.researchOptionalTraits) == "table"
 end
@@ -762,7 +846,7 @@ function DataStore.GetEffectiveOptionalResearchTraits(charRec, isFirstPrimaryOrA
     if isFirstPrimaryOrAlt then
         return EMPTY_OPTIONAL_RESEARCH_TRAITS
     end
-    return DEFAULT_OPTIONAL_RESEARCH_TRAITS
+    return DataStore.GetDefaultOptionalResearchTraits()
 end
 
 function DataStore.SetResearchOptionalTrait(charRec, traitKey, isOptional, isFirstPrimaryOrAlt)
@@ -773,7 +857,7 @@ function DataStore.SetResearchOptionalTrait(charRec, traitKey, isOptional, isFir
         if isFirstPrimaryOrAlt == nil then
             isFirstPrimaryOrAlt = DataStore.IsFirstPrimaryOrAltChar(charRec)
         end
-        charRec.researchOptionalTraits = isFirstPrimaryOrAlt and {} or DeepCopy(DEFAULT_OPTIONAL_RESEARCH_TRAITS)
+        charRec.researchOptionalTraits = isFirstPrimaryOrAlt and {} or DeepCopy(DataStore.GetDefaultOptionalResearchTraits())
     end
     charRec.researchOptionalTraits[traitKey] = (isOptional == true) and true or nil
     return true
@@ -788,7 +872,7 @@ function DataStore.SetResearchOptionalPreset(charRec, preset)
         charRec.researchOptionalTraits = {}
         return true
     elseif preset == "default_optional" then
-        charRec.researchOptionalTraits = DeepCopy(DEFAULT_OPTIONAL_RESEARCH_TRAITS)
+        charRec.researchOptionalTraits = DeepCopy(DataStore.GetDefaultOptionalResearchTraits())
         return true
     end
     return false

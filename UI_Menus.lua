@@ -247,7 +247,7 @@ local function ShowCellContextMenu(control, charRec, acctRec, rowDef, server)
                 end,
             },
             {
-                label = "Default Optional (Nirn + Triune/Swift/Prot)",
+                label = (DT.DataStore.FormatDefaultOptionalTraitsLabel and DT.DataStore.FormatDefaultOptionalTraitsLabel()) or "Default Optional",
                 callback = function()
                     DT.DataStore.SetResearchOptionalPreset(charRec, "default_optional")
                     UI.Refresh(false)

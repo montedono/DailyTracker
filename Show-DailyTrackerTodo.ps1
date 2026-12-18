@@ -502,6 +502,18 @@ $vanityAccountOrder = Get-Val $settings 'vanityAccountOrder' (New-Object System.
 $tabOrderSaved = Get-SeqList (Get-Val $settings 'tabOrder' $null)
 $sectionOrderSaved = Get-SeqList (Get-Val $settings 'sectionOrder' $null)
 
+$rawDefaultOptJewelry = Get-Val $settings 'defaultOptionalJewelryTraits' $null
+if (Is-Table $rawDefaultOptJewelry) {
+    $effectiveDefaultOptionalTraits = @{ nirnhoned = $true }
+    foreach ($jk in @('triune', 'swift', 'protective', 'bloodthirsty', 'harmony', 'infused')) {
+        if ((Get-Val $rawDefaultOptJewelry $jk $false) -eq $true) {
+            $effectiveDefaultOptionalTraits[$jk] = $true
+        }
+    }
+} else {
+    $effectiveDefaultOptionalTraits = $script:DefaultOptionalTraits
+}
+
 function Get-AccountTier {
     param([string]$AccountName)
     $norm = Normalize-AccountName $AccountName
@@ -781,7 +793,7 @@ function Get-EffectiveOptionalTraits {
     $custom = Get-Val $CharRec 'researchOptionalTraits' $null
     if (Is-Table $custom) { return $custom }
     if ($IsFirstPrimaryOrAlt) { return @{} }
-    return $script:DefaultOptionalTraits
+    return $effectiveDefaultOptionalTraits
 }
 
 function Compute-CraftTraitSummary {

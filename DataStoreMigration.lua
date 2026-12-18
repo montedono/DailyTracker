@@ -15,6 +15,8 @@ local DICT_MAP_KEYS = internal.DICT_MAP_KEYS
 local STATION_KEYS = internal.STATION_KEYS
 local MERGE_CHAR_MAP_FIELDS = internal.MERGE_CHAR_MAP_FIELDS
 local BOOLEAN_MAP_SETTING_KEYS = internal.BOOLEAN_MAP_SETTING_KEYS
+local VALID_OPTIONAL_JEWELRY_TRAIT = internal.VALID_OPTIONAL_JEWELRY_TRAIT
+local InvalidateDefaultOptionalResearchTraitsCache = internal.InvalidateDefaultOptionalResearchTraitsCache
 
 local DeepCopy = internal.DeepCopy
 local NormalizeAccountOrder = internal.NormalizeAccountOrder
@@ -279,6 +281,15 @@ local function MigrateAndValidateRoot(root, prevVersion)
     if root.settings.dateFormat ~= "DD/MM" then
         root.settings.dateFormat = "MM/DD"
     end
+    if type(root.settings.defaultOptionalJewelryTraits) ~= "table" then
+        root.settings.defaultOptionalJewelryTraits = DeepCopy(DEFAULT_SETTINGS.defaultOptionalJewelryTraits)
+    elseif type(VALID_OPTIONAL_JEWELRY_TRAIT) == "table" then
+        for k, v in pairs(root.settings.defaultOptionalJewelryTraits) do
+            if not VALID_OPTIONAL_JEWELRY_TRAIT[k] or v ~= true then
+                root.settings.defaultOptionalJewelryTraits[k] = nil
+            end
+        end
+    end
     if type(root.settings.tabOrder) ~= "table" then
         root.settings.tabOrder = {}
     end
@@ -475,6 +486,9 @@ function DataStore.Initialize()
 
     DataStore.root = root
     DataStore.settings = root.settings
+    if InvalidateDefaultOptionalResearchTraitsCache then
+        InvalidateDefaultOptionalResearchTraitsCache()
+    end
 
     -- Auto-assign current account into Primary / Alternate tier on login if those lists are empty
     AutoAssignAccountTierOnLogin(DT.account)

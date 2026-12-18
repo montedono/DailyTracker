@@ -651,6 +651,21 @@
     var tabOrderSaved = getSeqList(getVal(settings, "tabOrder", null));
     var sectionOrderSaved = getSeqList(getVal(settings, "sectionOrder", null));
 
+    var rawDefaultOptJewelry = getVal(settings, "defaultOptionalJewelryTraits", null);
+    var effectiveDefaultOptionalTraits;
+    if (isObj(rawDefaultOptJewelry)) {
+      effectiveDefaultOptionalTraits = Object.create(null);
+      effectiveDefaultOptionalTraits.nirnhoned = true;
+      var jewelryKeys = ["triune", "swift", "protective", "bloodthirsty", "harmony", "infused"];
+      for (var jk = 0; jk < jewelryKeys.length; jk++) {
+        if (getVal(rawDefaultOptJewelry, jewelryKeys[jk], false) === true) {
+          effectiveDefaultOptionalTraits[jewelryKeys[jk]] = true;
+        }
+      }
+    } else {
+      effectiveDefaultOptionalTraits = DEFAULT_OPTIONAL_TRAITS;
+    }
+
     function getAccountTier(acct) {
       var n = normalizeAccountName(acct);
       if (!n) { return "vanity"; }
@@ -833,7 +848,7 @@
     function getEffectiveOptionalTraits(charRec, isFirstPrimaryOrAlt) {
       var custom = getVal(charRec, "researchOptionalTraits", null);
       if (isObj(custom)) { return custom; }
-      return isFirstPrimaryOrAlt ? Object.create(null) : DEFAULT_OPTIONAL_TRAITS;
+      return isFirstPrimaryOrAlt ? Object.create(null) : effectiveDefaultOptionalTraits;
     }
 
     function computeCraftTraitSummary(c, collectActive, optTraits) {
