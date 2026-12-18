@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DailyTracker — Offline Browser Viewer</title>
+<style>
+  :root {
+    --bg: #12141a;
+    --panel: #1a1d26;
+    --border: #2c3140;
+    --text: #e8ebf0;
+    --muted: #9aa0ae;
+    --accent: #e8d49e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 20px 36px;
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-size: 13px; line-height: 1.35;
+  }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px 18px; padding: 12px 16px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px;
+  }
+  .brand-wrap { display: flex; flex-direction: column; gap: 2px; }
+  .brand { font-size: 18px; font-weight: 700; color: var(--accent); letter-spacing: 0.3px; }
+  .privacy-sub { font-size: 11.5px; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn {
+    background: #2b354b; color: #e8f0ff; border: 1px solid #4c5e85; border-radius: 6px;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .btn:hover:not(:disabled) { background: #374563; border-color: #7ea8e0; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn-primary { background: #26486b; border-color: #5b93cc; color: #ffffff; }
+  .btn-primary:hover:not(:disabled) { background: #315c87; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12px;
+    padding: 0 2px 10px;
+  }
+  .meta strong { color: var(--text); font-weight: 600; }
+  .dropzone {
+    border: 2px dashed #3d4861; border-radius: 10px; background: #161923;
+    padding: 28px 20px; text-align: center; margin-bottom: 14px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .dropzone.dragover { border-color: #7ea8e0; background: #1d2536; }
+  .dropzone.compact { padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+  .drop-title { font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .drop-paths { color: var(--muted); font-size: 12px; margin: 8px 0 12px; }
+  .drop-paths code {
+    background: #101218; color: #c7d4ee; padding: 2px 6px; border-radius: 4px;
+    border: 1px solid #262b38; font-family: Consolas, "SFMono-Regular", Menlo, monospace; font-size: 11.5px;
+  }
+  .error-box {
+    display: none; padding: 10px 14px; margin-bottom: 12px; border-radius: 8px;
+    background: rgba(189, 36, 36, 0.22); border: 1px solid rgba(255, 85, 85, 0.5);
+    color: #ff9c9c; font-weight: 600;
+  }
+  .alerts-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    padding: 9px 14px; background: #181a22; border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 12px;
+  }
+  .alerts-title { font-weight: 700; color: var(--accent); margin-right: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .alert-pill { padding: 3px 8px; border-radius: 4px; font-weight: 600; font-size: 12px; }
+  .alert-crit { background: rgba(189, 36, 36, 0.30); color: #ff7b7b; border: 1px solid rgba(255, 85, 85, 0.45); }
+  .alert-warn { background: rgba(189, 158, 26, 0.25); color: #ffdf66; border: 1px solid rgba(238, 208, 68, 0.40); }
+  .alert-login { background: rgba(56, 97, 122, 0.35); color: #99ccff; border: 1px solid rgba(136, 204, 255, 0.35); }
+  .alert-ok { color: #66dd88; font-weight: 600; }
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--border); padding-bottom: 8px;
+  }
+  .tab-btn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .tab-btn:hover { background: #242938; border-color: #4a536b; }
+  .tab-btn.active { background: #2a344a; border-color: #7ea8e0; color: #ffffff; }
+  .badge {
+    display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 10px;
+    background: #ad474d; color: #fff; font-size: 11px; font-weight: 700;
+  }
+  .badge-zero { background: #2c3140; color: var(--muted); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    margin-bottom: 14px; overflow: hidden;
+  }
+  .card-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px; background: #1f2534; border-bottom: 1px solid var(--border);
+    font-weight: 700; color: var(--accent);
+  }
+  .card-hdr button {
+    background: #2b354b; color: #dce7ff; border: 1px solid #445373; border-radius: 4px;
+    padding: 3px 9px; font-size: 11.5px; cursor: pointer;
+  }
+  .card-hdr button:hover { background: #364360; }
+  details.sec {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    margin-bottom: 10px; overflow: hidden;
+  }
+  details.sec > summary {
+    cursor: pointer; list-style: none; padding: 7px 14px; font-weight: 700;
+    background: #1a2438; color: #c8daf8; letter-spacing: 0.4px; font-size: 12px;
+    user-select: none; border-bottom: 1px solid transparent;
+  }
+  details.sec[open] > summary { border-bottom-color: var(--border); }
+  details.sec > summary::before { content: "[+] "; color: var(--muted); }
+  details.sec[open] > summary::before { content: "[-] "; color: var(--accent); }
+  details.sec.todo-sec > summary { background: #3a1f26; color: #ffcccc; }
+  .table-wrap { overflow-x: auto; }
+  table.dt-table { border-collapse: collapse; width: max-content; min-width: 100%; }
+  .dt-table th, .dt-table td {
+    border: 1px solid #1f232e; padding: 4px 6px; text-align: center; white-space: nowrap;
+  }
+  .dt-table th.row-hdr, .dt-table td.row-lbl {
+    position: sticky; left: 0; z-index: 2; text-align: left;
+    background: #171a22; min-width: 155px; max-width: 215px; font-weight: 600;
+    padding: 4px 10px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dt-table th.col-hdr {
+    background: #1d212c; color: #d8dee9; min-width: 82px; font-size: 12px; padding: 5px 6px;
+  }
+  .sub-acct { font-size: 10.5px; color: var(--muted); font-weight: 400; }
+  .dt-table td.cell { min-width: 82px; font-size: 12px; font-weight: 600; }
+  .dt-table td.cell.blank { background: #161820; border-color: #1c1f29; }
+  .dt-table td.cell.muted { opacity: 0.42; }
+  .dt-table td.seg-cell { padding: 2px; }
+  .dt-table td.do-this-ring { box-shadow: inset 0 0 0 2px #ad474d; }
+  .seg-wrap { display: flex; gap: 1px; justify-content: stretch; width: 100%; }
+  .seg {
+    flex: 1 1 0; min-width: 13px; height: 20px; line-height: 20px;
+    font-size: 11px; font-weight: 700; text-align: center; border-radius: 2px;
+  }
+  .empty-note { padding: 14px 16px; color: var(--muted); }
+  .clean-accts { padding: 10px 14px; color: var(--muted); font-size: 12px; }
+  .legend {
+    margin-top: 16px; padding: 10px 14px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px;
+    display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11.5px; color: var(--muted);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .leg-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+  .hidden { display: none !important; }
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand-wrap">
+    <div class="brand">DailyTracker — Offline TO DO &amp; Dashboard</div>
+    <div class="privacy-sub">100% client-side — your SavedVariables file never leaves your browser.</div>
+  </div>
+  <div class="controls">
+    <button type="button" class="btn btn-primary" id="btn-open">Open DailyTracker.lua</button>
+    <button type="button" class="btn" id="btn-reload" disabled>Reload File</button>
+    <input type="file" id="file-input" accept=".lua,.txt" />
+  </div>
+</div>
+
+<div class="meta">
+  <span>NA Reset (10:00 UTC): <strong id="na-cd">--</strong></span>
+  <span>EU Reset (03:00 UTC): <strong id="eu-cd">--</strong></span>
+  <span id="meta-file" class="hidden">File: <strong id="meta-filename"></strong> (<span id="meta-mtime"></span>)</span>
+  <span id="meta-eval" class="hidden">Evaluated: <strong id="meta-evaltime"></strong></span>
+</div>
+
+<div id="error-box" class="error-box"></div>
+
+<div id="dropzone" class="dropzone">
+  <div class="drop-title">Drop <code>DailyTracker.lua</code> here or click &ldquo;Open DailyTracker.lua&rdquo;</div>
+  <div class="drop-paths">
+    <div>Windows: <code>Documents\Elder Scrolls Online\live\SavedVariables\DailyTracker.lua</code></div>
+    <div style="margin-top:4px;">macOS: <code>~/Documents/Elder Scrolls Online/live/SavedVariables/DailyTracker.lua</code></div>
+  </div>
+  <div style="color:#9aa0ae;font-size:11.5px;">Tip: In Chrome / Edge, clicking &ldquo;Open DailyTracker.lua&rdquo; enables 1-click &ldquo;Reload File&rdquo; after closing ESO.</div>
+</div>
+
+<div id="dashboard" class="hidden"></div>
+
+<div class="legend">
+  <span class="leg-item"><span class="leg-swatch" style="background:#1F8529"></span>DONE</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#CC5C12"></span>TURN IN</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#B8941F"></span>Started Today / Open Slot</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#8F577A"></span>Started Earlier</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#1A8A9E"></span>MAX</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#38617A"></span>ENOUGH (only optional traits remain)</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#8F248F"></span>LOW LVL</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#AD474D"></span>DO THIS</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#BD2424"></span>Mail &lt;=3d</span>
+  <span class="leg-item"><span class="leg-swatch" style="background:#2E3038;border:1px solid #F2EB8C"></span><span style="color:#F2EB8C">AVAIL / READY</span></span>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SECONDS_IN_DAY = 86400;
+
+  var PALETTE = {
+    DONE: "#1F8529",
+    READY_TURN_IN: "#CC5C12",
+    STARTED_NOW: "#B8941F",
+    STARTED_OLD: "#8F577A",
+    MAX: "#1A8A9E",
+    ENOUGH: "#38617A",
+    LOW_LEVEL: "#8F248F",
+    DO_THIS: "#AD474D",
+    MAIL_WARN: "#BD9E1A",
+    MAIL_CRIT: "#BD2424",
+    NA: "#242429",
+    NEUTRAL: "#2E3038"
+  };
+  var TEXT_NORMAL = "#F2F2F2";
+  var TEXT_DIM = "#94949E";
+  var TEXT_READY = "#F2EB8C";
+  var TEXT_NA = "#B84BB8";
+
+  var CRAFT_SEGMENTS_ORDER = [
+    { key: "blacksmithing", letter: "B" },
+    { key: "clothing", letter: "C" },
+    { key: "woodworking", letter: "W" },
+    { key: "jewelry", letter: "J" },
+    { key: "alchemy", letter: "A" },
+    { key: "enchanting", letter: "E" },
+    { key: "provisioning", letter: "P" }
+  ];
+
+  var RESEARCH_STATION_ORDER = [
+    { key: "blacksmithing", short: "B", label: "Blacksmithing" },
+    { key: "clothing", short: "C", label: "Clothing" },
+    { key: "woodworking", short: "W", label: "Woodworking" },
+    { key: "jewelry", short: "J", label: "Jewelry" }
+  ];
+
+  var RESEARCH_OPTIONAL_TRAITS = [
+    { key: "nirnhoned", shortLabel: "Nirnhoned" },
+    { key: "triune", shortLabel: "Triune" },
+    { key: "swift", shortLabel: "Swift" },
+    { key: "protective", shortLabel: "Protective" },
+    { key: "bloodthirsty", shortLabel: "Bloodthirsty" },
+    { key: "harmony", shortLabel: "Harmony" },
+    { key: "infused", shortLabel: "Infused" }
+  ];
+
+  var DEFAULT_OPTIONAL_TRAITS = {
+    nirnhoned: true,
+    triune: true,
+    swift: true,
+    protective: true
+  };
+
+  var COMPANION_CATALOG = [
+    { key: "bastian", letter: "B", name: "Bastian Hallix", perk: "Upgraded looted potions" },
+    { key: "mirri", letter: "M", name: "Mirri Elendis", perk: "Bonus treasure chest loot" },
+    { key: "ember", letter: "E", name: "Ember", perk: "Hidden pickpocket wallets" },
+    { key: "isobel", letter: "I", name: "Isobel Veloise", perk: "Bonus World Boss packs" },
+    { key: "sharp", letter: "S", name: "Sharp-as-Night", perk: "Faster fishing & trophy fish" },
+    { key: "azandar", letter: "A", name: "Azandar al-Cybiades", perk: "Research portfolios in containers" },
+    { key: "tanlorin", letter: "T", name: "Tanlorin", perk: "Lockpicking time & force chance" },
+    { key: "zerith", letter: "Z", name: "Zerith-var", perk: "Highlights heavy sacks" }
+  ];
+
+  var SEASONAL_HOLIDAY_EVENTS = {
+    evt_witches_crow: true,
+    evt_witches_hollowjack: true,
+    evt_old_life: true,
+    evt_new_life: true,
+    evt_jesters: true,
+    evt_jubilee: true,
+    evt_zenithar: true,
+    evt_whitestrake: true,
+    evt_undaunted_event: true,
+    evt_pan_tamriel: true
+  };
+
+  var CANONICAL_EVENT_ROWS = [
+    { id: "evt_cyro_bruma", label: "Event: Bruma" },
+    { id: "evt_cyro_cheydinhal", label: "Event: Cheydinhal" },
+    { id: "evt_cyro_chorrol", label: "Event: Chorrol" },
+    { id: "evt_cyro_cropsford", label: "Event: Cropsford" },
+    { id: "evt_cyro_vlastarus", label: "Event: Vlastarus" },
+    { id: "evt_imperial_city", label: "Event: Imperial City" },
+    { id: "evt_witches_crow", label: "Event: Crowborne Horror" },
+    { id: "evt_witches_hollowjack", label: "Event: Hollowjack" },
+    { id: "evt_old_life", label: "Event: Old Life" },
+    { id: "evt_new_life", label: "Event: New Life" },
+    { id: "evt_jesters", label: "Event: Jester's Festival" },
+    { id: "evt_jubilee", label: "Event: Anniversary Jubilee" },
+    { id: "evt_zenithar", label: "Event: Zeal of Zenithar" }
+  ];
+
+  // ---------------------------------------------------------------------------
+  // Fast Client-Side Lua Table Parser (Zero External Dependencies)
+  // ---------------------------------------------------------------------------
+
+  function parseLuaSavedVariables(text, rootVarName) {
+    if (text && text.charCodeAt(0) === 0xFEFF) { text = text.slice(1); }
+    rootVarName = rootVarName || "DailyTrackerData";
+    var len = text.length;
+    var i = 0;
+
+    function skipWSAndComments() {
+      while (i < len) {
+        var c = text.charCodeAt(i);
+        if (c === 32 || c === 9 || c === 10 || c === 13 || c === 65279) {
+          i++;
+          continue;
+        }
+        if (c === 45 && i + 1 < len && text.charCodeAt(i + 1) === 45) {
+          i += 2;
+          if (i < len && text.charCodeAt(i) === 91) {
+            var eq = 0;
+            var p = i + 1;
+            while (p < len && text.charCodeAt(p) === 61) { eq++; p++; }
+            if (p < len && text.charCodeAt(p) === 91) {
+              var closePat = "]" + "=".repeat(eq) + "]";
+              var closeIdx = text.indexOf(closePat, p + 1);
+              i = closeIdx >= 0 ? closeIdx + closePat.length : len;
+              continue;
+            }
+          }
+          while (i < len && text.charCodeAt(i) !== 10) { i++; }
+          continue;
+        }
+        break;
+      }
+    }
+
+    function parseString() {
+      var quote = text.charCodeAt(i);
+      i++;
+      var out = "";
+      var start = i;
+      while (i < len) {
+        var c = text.charCodeAt(i);
+        if (c === quote) {
+          out += text.slice(start, i);
+          i++;
+          return out;
+        }
+        if (c === 92 && i + 1 < len) {
+          out += text.slice(start, i);
+          i++;
+          var esc = text.charAt(i);
+          if (esc === "n") { out += "\n"; i++; }
+          else if (esc === "r") { out += "\r"; i++; }
+          else if (esc === "t") { out += "\t"; i++; }
+          else if (esc === "\\" || esc === "\"" || esc === "'") { out += esc; i++; }
+          else if (esc >= "0" && esc <= "9") {
+            var code = 0;
+            var d = 0;
+            while (i < len && d < 3 && text.charAt(i) >= "0" && text.charAt(i) <= "9") {
+              code = code * 10 + (text.charCodeAt(i) - 48);
+              i++; d++;
+            }
+            out += String.fromCharCode(code);
+          } else {
+            out += esc;
+            i++;
+          }
+          start = i;
+          continue;
+        }
+        i++;
+      }
+      throw new Error("Unterminated Lua string.");
+    }
+
+    function parseIdent() {
+      var start = i;
+      while (i < len) {
+        var c = text.charCodeAt(i);
+        if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 95) {
+          i++;
+        } else {
+          break;
+        }
+      }
+      return text.slice(start, i);
+    }
+
+    function parseNumber() {
+      var start = i;
+      if (text.charCodeAt(i) === 45) { i++; }
+      while (i < len) {
+        var c = text.charCodeAt(i);
+        if ((c >= 48 && c <= 57) || c === 46 || c === 101 || c === 69 || c === 43 || c === 45) {
+          if ((c === 43 || c === 45) && i > start) {
+            var prev = text.charCodeAt(i - 1);
+            if (prev !== 101 && prev !== 69) { break; }
+          }
+          i++;
+        } else {
+          break;
+        }
+      }
+      var raw = text.slice(start, i);
+      var num = Number(raw);
+      if (isNaN(num)) { throw new Error("Invalid Lua number: " + raw); }
+      return num;
+    }
+
+    function parseValue() {
+      skipWSAndComments();
+      if (i >= len) { throw new Error("Unexpected end of file in Lua value."); }
+      var c = text.charCodeAt(i);
+      if (c === 123) { return parseTable(); }
+      if (c === 34 || c === 39) { return parseString(); }
+      if (c === 45 || (c >= 48 && c <= 57)) { return parseNumber(); }
+      var id = parseIdent();
+      if (id === "true") { return true; }
+      if (id === "false") { return false; }
+      if (id === "nil") { return null; }
+      throw new Error("Unexpected Lua token: " + (id || text.charAt(i)));
+    }
+
+    function parseTable() {
+      i++; // consume '{'
+      var obj = Object.create(null);
+      var seq = 1;
+      while (i < len) {
+        skipWSAndComments();
+        if (i >= len) { throw new Error("Unterminated Lua table."); }
+        var c = text.charCodeAt(i);
+        if (c === 125) {
+          i++;
+          return obj;
+        }
+        if (c === 44 || c === 59) {
+          i++;
+          continue;
+        }
+        var key;
+        if (c === 91) {
+          i++;
+          skipWSAndComments();
+          var kc = text.charCodeAt(i);
+          if (kc === 34 || kc === 39) { key = parseString(); }
+          else { key = String(parseNumber()); }
+          skipWSAndComments();
+          if (text.charCodeAt(i) !== 93) { throw new Error("Expected ']' in Lua table key."); }
+          i++;
+          skipWSAndComments();
+          if (text.charCodeAt(i) !== 61) { throw new Error("Expected '=' after Lua table key."); }
+          i++;
+        } else {
+          var save = i;
+          var maybeIdent = "";
+          if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95) {
+            maybeIdent = parseIdent();
+            skipWSAndComments();
+          }
+          if (maybeIdent && i < len && text.charCodeAt(i) === 61) {
+            key = maybeIdent;
+            i++;
+          } else {
+            i = save;
+            key = String(seq++);
+          }
+        }
+        var val = parseValue();
+        if (val !== null) {
+          obj[key] = val;
+        }
+        skipWSAndComments();
+        if (i < len && (text.charCodeAt(i) === 44 || text.charCodeAt(i) === 59)) {
+          i++;
+        }
+      }
+      throw new Error("Unterminated Lua table at EOF.");
+    }
+
+    // Locate `DailyTrackerData = { ... }`
+    var rootRegex = new RegExp("(?:^|[\\r\\n\\s;])" + rootVarName + "\\s*=\\s*\\{");
+    var m = rootRegex.exec(text);
+    if (!m) {
+      throw new Error("Could not find '" + rootVarName + " = { ... }' in this file. Make sure you selected SavedVariables/DailyTracker.lua.");
+    }
+    i = m.index + m[0].length - 1;
+    return parseTable();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Safe Access, Time/Reset, and Formatting Helpers
+  // ---------------------------------------------------------------------------
+
+  function isObj(v) { return v !== null && typeof v === "object"; }
+  function getVal(tbl, key, def) { return (isObj(tbl) && tbl[key] !== undefined) ? tbl[key] : def; }
+  function getNum(tbl, key, def) {
+    var v = getVal(tbl, key, undefined);
+    return (typeof v === "number" && isFinite(v)) ? v : (def !== undefined ? def : 0);
+  }
+  function getNullableNum(tbl, key) {
+    var v = getVal(tbl, key, undefined);
+    return (typeof v === "number" && isFinite(v)) ? v : null;
+  }
+  function getBool(tbl, key, def) {
+    var v = getVal(tbl, key, undefined);
+    return (typeof v === "boolean") ? v : Boolean(def);
+  }
+  function getStr(tbl, key, def) {
+    var v = getVal(tbl, key, undefined);
+    return (typeof v === "string" && v !== "") ? v : (def !== undefined ? def : "");
+  }
+  function getSeqList(tbl) {
+    var out = [];
+    if (!isObj(tbl)) { return out; }
+    var idx = 1;
+    while (tbl[String(idx)] !== undefined) {
+      out.push(tbl[String(idx)]);
+      idx++;
+    }
+    return out;
+  }
+  function ownKeys(tbl) { return isObj(tbl) ? Object.keys(tbl) : []; }
+  function objCount(tbl) { return ownKeys(tbl).length; }
+
+  function normalizeAccountName(name) {
+    if (typeof name !== "string") { return ""; }
+    var t = name.trim().toLowerCase();
+    if (!t || t === "@") { return ""; }
+    return t.charAt(0) === "@" ? t : ("@" + t);
+  }
+
+  function normalizeServerName(server) {
+    if (typeof server !== "string") { return ""; }
+    var l = server.trim().toLowerCase();
+    if (!l) { return ""; }
+    if (l === "pts" || l.indexOf("pts") >= 0) { return "PTS"; }
+    if (l === "eu" || l.indexOf("eu ") === 0 || /-eu$/.test(l) || l.indexOf("eu megaserver") >= 0) { return "EU"; }
+    if (l === "na" || l.indexOf("na ") === 0 || l.indexOf("na megaserver") >= 0 ||
+        /^xb1live|^ps4live|^ps5live|live$/.test(l)) { return "NA"; }
+    return server.trim().toUpperCase();
+  }
+
+  function getResetHourUtc(server) {
+    return normalizeServerName(server) === "EU" ? 3 : 10;
+  }
+
+  function getServerDayKey(server, unixSec) {
+    var shift = getResetHourUtc(server) * 3600;
+    var d = new Date((unixSec - shift) * 1000);
+    return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+  }
+
+  function getSecondsUntilNextReset(server, unixSec) {
+    var shift = getResetHourUtc(server) * 3600;
+    var rem = (unixSec - shift) % SECONDS_IN_DAY;
+    if (rem < 0) { rem += SECONDS_IN_DAY; }
+    var secs = SECONDS_IN_DAY - rem;
+    return secs <= 0 ? SECONDS_IN_DAY : secs;
+  }
+
+  function dayKeyToUtcMs(dayKey) {
+    if (typeof dayKey !== "number" || dayKey < 10000101) { return null; }
+    var y = Math.floor(dayKey / 10000);
+    var m = Math.floor((dayKey % 10000) / 100);
+    var d = dayKey % 100;
+    if (m < 1 || m > 12 || d < 1 || d > 31) { return null; }
+    return Date.UTC(y, m - 1, d);
+  }
+
+  function daysBetweenKeys(newerKey, olderKey) {
+    if (newerKey === olderKey) { return 0; }
+    var a = dayKeyToUtcMs(newerKey);
+    var b = dayKeyToUtcMs(olderKey);
+    if (a === null || b === null) { return 9999; }
+    return Math.round((a - b) / (SECONDS_IN_DAY * 1000));
+  }
+
+  function pad2(n) { return n < 10 ? ("0" + n) : String(n); }
+
+  function formatDayKey(dayKey, dateFormat) {
+    if (typeof dayKey !== "number" || dayKey <= 0) { return ""; }
+    var m = Math.floor((dayKey % 10000) / 100);
+    var d = dayKey % 100;
+    return dateFormat === "DD/MM" ? (pad2(d) + "/" + pad2(m)) : (pad2(m) + "/" + pad2(d));
+  }
+
+  function formatFullDayKey(dayKey) {
+    if (typeof dayKey !== "number" || dayKey < 10000101) { return ""; }
+    var y = Math.floor(dayKey / 10000);
+    var m = Math.floor((dayKey % 10000) / 100);
+    var d = dayKey % 100;
+    return y + "-" + pad2(m) + "-" + pad2(d);
+  }
+
+  function formatLocalDateTime(unixSec, dateFormat, compact) {
+    if (typeof unixSec !== "number" || !isFinite(unixSec) || unixSec <= 0) { return ""; }
+    var dt = new Date(unixSec * 1000);
+    var first = dt.getMonth() + 1;
+    var second = dt.getDate();
+    if (dateFormat === "DD/MM") { var tmp = first; first = second; second = tmp; }
+    if (compact) { return pad2(first) + pad2(second) + " " + pad2(dt.getHours()) + pad2(dt.getMinutes()); }
+    return pad2(first) + "/" + pad2(second) + " " + pad2(dt.getHours()) + ":" + pad2(dt.getMinutes());
+  }
+
+  function formatDetailedCountdown(secs) {
+    if (!isFinite(secs) || secs <= 0) { return "Ready now"; }
+    var h = Math.floor(secs / 3600);
+    var m = Math.floor((secs % 3600) / 60);
+    return h > 0 ? (h + "h " + pad2(m) + "m") : (Math.max(1, m) + "m");
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) { return ""; }
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Evaluation Engine (100% Parity with DailyTracker & Show-DailyTrackerTodo.ps1)
+  // ---------------------------------------------------------------------------
+
+  function evaluateDashboard(root, nowTs) {
+    var settings = getVal(root, "settings", Object.create(null));
+    var servers = getVal(root, "servers", Object.create(null));
+
+    var dateFormat = getStr(settings, "dateFormat", "MM/DD") === "DD/MM" ? "DD/MM" : "MM/DD";
+    var warnDays = Math.floor(getNum(settings, "mailWarnDays", 7));
+    var critDays = Math.floor(getNum(settings, "mailCriticalDays", 3));
+    var lookbackDays = Math.floor(getNum(settings, "lookbackDays", 14));
+    var showAllRows = getBool(settings, "showAllRows", false);
+    var showMaxedSkillRows = getBool(settings, "showMaxedSkillRows", false);
+    var alertVanityMail = getBool(settings, "alertVanityMail", true);
+    var alertVanityLogin = getBool(settings, "alertVanityLogin", false);
+
+    var primaryAccounts = getVal(settings, "primaryAccounts", Object.create(null));
+    var alternateAccounts = getVal(settings, "alternateAccounts", Object.create(null));
+    var hiddenTabs = getVal(settings, "hiddenTabs", Object.create(null));
+    var hiddenCharCols = getVal(settings, "hiddenCharCols", Object.create(null));
+    var hiddenRows = getVal(settings, "hiddenRows", Object.create(null));
+    var hiddenTodoRows = getVal(settings, "hiddenTodoRows", Object.create(null));
+    var pinnedRows = getVal(settings, "pinnedRows", Object.create(null));
+    var pinnedRowLabels = getVal(settings, "pinnedRowLabels", Object.create(null));
+    var vanityAccountOrder = getVal(settings, "vanityAccountOrder", Object.create(null));
+    var tabOrderSaved = getSeqList(getVal(settings, "tabOrder", null));
+    var sectionOrderSaved = getSeqList(getVal(settings, "sectionOrder", null));
+
+    function getAccountTier(acct) {
+      var n = normalizeAccountName(acct);
+      if (!n) { return "vanity"; }
+      if (getVal(primaryAccounts, n, false) === true) { return "primary"; }
+      if (getVal(alternateAccounts, n, false) === true) { return "alternate"; }
+      return "vanity";
+    }
+
+    function buildRankMap(orderTbl) {
+      var rank = Object.create(null);
+      var seq = getSeqList(orderTbl);
+      var idx = 1;
+      for (var k = 0; k < seq.length; k++) {
+        var n = normalizeAccountName(String(seq[k]));
+        if (n && !rank[n]) { rank[n] = idx++; }
+      }
+      return rank;
+    }
+
+    var primaryRank = buildRankMap(getVal(settings, "primaryAccountOrder", null));
+    var alternateRank = buildRankMap(getVal(settings, "alternateAccountOrder", null));
+
+    function isRowHidden(id) { return !showAllRows && getVal(hiddenRows, id, false) === true; }
+    function isRowPinned(id) { return getVal(pinnedRows, id, false) === true; }
+    function isTodoRowHidden(id) { return getVal(hiddenTodoRows, id, false) === true; }
+    function isTabHidden(id) { return getVal(hiddenTabs, id, false) === true; }
+    function isCharColHidden(server, acct, cid) {
+      return getVal(hiddenCharCols, server + ":" + normalizeAccountName(acct) + ":" + cid, false) === true;
+    }
+    function isSeasonalHolidayEvent(evtKey) {
+      return Boolean(SEASONAL_HOLIDAY_EVENTS[evtKey]) || evtKey.indexOf("evt_holiday_") === 0;
+    }
+
+    function getOrderedCharIds(acctRec) {
+      var chars = getVal(acctRec, "characters", null);
+      if (!isObj(chars)) { return []; }
+      var order = [];
+      var seen = Object.create(null);
+      var saved = getSeqList(getVal(acctRec, "charOrder", null));
+      for (var k = 0; k < saved.length; k++) {
+        var cid = String(saved[k]);
+        if (cid && !seen[cid] && isObj(chars[cid])) {
+          seen[cid] = true;
+          order.push(cid);
+        }
+      }
+      var extras = [];
+      var keys = ownKeys(chars);
+      for (var j = 0; j < keys.length; j++) {
+        var id = keys[j];
+        if (!seen[id] && isObj(chars[id])) {
+          extras.push({ id: id, name: getStr(chars[id], "name", id).toLowerCase() });
+        }
+      }
+      extras.sort(function (a, b) {
+        if (a.name !== b.name) { return a.name < b.name ? -1 : 1; }
+        return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+      });
+      for (var e = 0; e < extras.length; e++) { order.push(extras[e].id); }
+      return order;
+    }
+
+    function getOrderedVanityAccounts(server, acctKeys) {
+      var present = Object.create(null);
+      for (var k = 0; k < acctKeys.length; k++) { present[acctKeys[k]] = true; }
+      var result = [];
+      var seen = Object.create(null);
+      var saved = getSeqList(getVal(vanityAccountOrder, server, null));
+      for (var j = 0; j < saved.length; j++) {
+        var n = normalizeAccountName(String(saved[j]));
+        if (n && present[n] && !seen[n]) { seen[n] = true; result.push(n); }
+      }
+      var extras = acctKeys.filter(function (a) { return !seen[a]; }).sort();
+      return result.concat(extras);
+    }
+
+    function getActiveOverride(rec, rowId, todayKey) {
+      var ovs = getVal(rec, "overrides", null);
+      if (!isObj(ovs)) { return null; }
+      var ov = getVal(ovs, rowId, null);
+      if (!isObj(ov)) { return null; }
+      var doThis = getBool(ov, "doThis", false);
+      var manualNA = getBool(ov, "manualNA", false);
+      var mDone = getNullableNum(ov, "manualDoneDay");
+      if (mDone !== null && Math.floor(mDone) < todayKey) { mDone = null; }
+      if (!doThis && !manualNA && mDone === null) { return null; }
+      return { doThis: doThis, manualNA: manualNA, manualDoneDay: mDone };
+    }
+
+    function hasActiveQuestEntry(entry) {
+      if (!isObj(entry)) { return false; }
+      if (getBool(entry, "hasActiveQuest", false)) { return true; }
+      return objCount(getVal(entry, "activeQuests", null)) > 0;
+    }
+
+    function isQuestReadyToTurnIn(entry) {
+      if (!isObj(entry)) { return false; }
+      if (getBool(entry, "readyToTurnIn", false)) { return true; }
+      return objCount(getVal(entry, "readyQuests", null)) > 0;
+    }
+
+    function newCell(text, bg, fg, tooltip) {
+      return {
+        text: text || "",
+        bg: bg || PALETTE.NEUTRAL,
+        fg: fg || TEXT_NORMAL,
+        tooltip: tooltip || "",
+        segments: null,
+        isDoneToday: false,
+        isMaxed: false,
+        isUnavailable: false,
+        isReadyTurnIn: false,
+        isDoThisActive: false,
+        isBlank: false
+      };
+    }
+
+    function applyManualOverrides(cell, rec, rowId, todayKey) {
+      var ov = getActiveOverride(rec, rowId, todayKey);
+      if (!ov) { return cell; }
+      if (ov.manualNA) {
+        cell.text = "N/A";
+        cell.bg = PALETTE.NA;
+        cell.fg = TEXT_NA;
+        cell.segments = null;
+        cell.tooltip = (cell.tooltip + "\n(Manual N/A override)").trim();
+        cell.isDoneToday = false;
+        cell.isMaxed = false;
+        cell.isReadyTurnIn = false;
+        return cell;
+      }
+      if (ov.manualDoneDay !== null && Math.floor(ov.manualDoneDay) >= todayKey) {
+        cell.text = formatDayKey(Math.floor(ov.manualDoneDay), dateFormat);
+        cell.bg = PALETTE.DONE;
+        cell.fg = TEXT_NORMAL;
+        cell.segments = null;
+        cell.tooltip = (cell.tooltip + "\n(Manually marked done today)").trim();
+        cell.isDoneToday = true;
+        cell.isMaxed = false;
+        cell.isReadyTurnIn = false;
+        return cell;
+      }
+      var avail = !cell.isDoneToday && !cell.isMaxed && !cell.isUnavailable && cell.bg !== PALETTE.NA;
+      if (ov.doThis && avail) {
+        cell.bg = PALETTE.DO_THIS;
+        cell.isDoThisActive = true;
+        if (!cell.segments) { cell.fg = TEXT_NORMAL; }
+        cell.tooltip = (cell.tooltip + "\nFlagged: DO THIS").trim();
+      }
+      return cell;
+    }
+
+    function getEffectiveMailExpiry(acctRec) {
+      if (!isObj(acctRec)) { return { expTs: null, isInferred: false, detail: "", subDay: false }; }
+      var realExp = getNullableNum(acctRec, "mailEarliestExpiresAt");
+      var infExp = getNullableNum(acctRec, "mailInferredExpiresAt");
+      var subDay = getBool(acctRec, "mailSubDayAtScan", false);
+      if (realExp !== null && infExp !== null) {
+        if (infExp < realExp) {
+          return { expTs: infExp, isInferred: true, detail: getStr(acctRec, "mailInferredFromChar", "alt"), subDay: false };
+        }
+        return { expTs: realExp, isInferred: false, detail: getStr(acctRec, "mailEarliestSubject", ""), subDay: subDay };
+      }
+      if (realExp !== null) { return { expTs: realExp, isInferred: false, detail: getStr(acctRec, "mailEarliestSubject", ""), subDay: subDay }; }
+      if (infExp !== null) { return { expTs: infExp, isInferred: true, detail: getStr(acctRec, "mailInferredFromChar", "alt"), subDay: false }; }
+      return { expTs: null, isInferred: false, detail: "", subDay: false };
+    }
+
+    function formatMailExpiry(daysLeft, isInferred, isSubDay) {
+      var prefix = isInferred ? "~" : "";
+      if (daysLeft <= 0) { return { label: prefix + "EXP!", level: "crit" }; }
+      if (daysLeft < 1 || isSubDay) { return { label: prefix + "<1d", level: "crit" }; }
+      var disp = Math.ceil(daysLeft);
+      var lbl = prefix + disp + "d";
+      if (disp <= critDays) { return { label: lbl, level: "crit" }; }
+      if (disp <= warnDays) { return { label: lbl, level: "warn" }; }
+      return { label: lbl, level: "ok" };
+    }
+
+    function getEffectiveOptionalTraits(charRec, isFirstPrimaryOrAlt) {
+      var custom = getVal(charRec, "researchOptionalTraits", null);
+      if (isObj(custom)) { return custom; }
+      return isFirstPrimaryOrAlt ? Object.create(null) : DEFAULT_OPTIONAL_TRAITS;
+    }
+
+    function computeCraftTraitSummary(c, collectActive, optTraits) {
+      var stillActive = [];
+      var latestFinish = null;
+      var completedSinceSnap = 0;
+      var completedReqSinceSnap = 0;
+      var activeFinishes = getSeqList(getVal(c, "activeFinishes", null));
+      var activeTraitsTbl = getVal(c, "activeFinishTraits", null);
+      var hasActiveTraits = isObj(activeTraitsTbl);
+
+      for (var k = 0; k < activeFinishes.length; k++) {
+        var finTs = activeFinishes[k];
+        if (typeof finTs === "number" && isFinite(finTs)) {
+          if (finTs > nowTs) {
+            if (collectActive) {
+              stillActive.push(finTs);
+              if (latestFinish === null || finTs > latestFinish) { latestFinish = finTs; }
+            }
+          } else {
+            completedSinceSnap++;
+            if (hasActiveTraits) {
+              var tKey = getStr(activeTraitsTbl, String(k + 1), "");
+              if (!(tKey && optTraits[tKey] === true)) { completedReqSinceSnap++; }
+            }
+          }
+        }
+      }
+      if (collectActive && stillActive.length > 1) { stillActive.sort(function (a, b) { return a - b; }); }
+
+      var unstarted = Math.floor(getNum(c, "unstarted", 0));
+      var totalMissingSnap = Math.floor(getNum(c, "totalMissing", 0));
+      var craftMissingNow = Math.max(0, totalMissingSnap - completedSinceSnap);
+      var missingByTrait = getVal(c, "missingByTrait", null);
+      var unstartedByTrait = getVal(c, "unstartedByTrait", null);
+      var reqUnstarted;
+      var craftReqMissingNow;
+
+      if (isObj(missingByTrait) && isObj(unstartedByTrait)) {
+        var optMissingSnap = 0;
+        var optUnstarted = 0;
+        for (var t = 0; t < RESEARCH_OPTIONAL_TRAITS.length; t++) {
+          var tk = RESEARCH_OPTIONAL_TRAITS[t].key;
+          if (optTraits[tk] === true) {
+            optMissingSnap += Math.floor(getNum(missingByTrait, tk, 0));
+            optUnstarted += Math.floor(getNum(unstartedByTrait, tk, 0));
+          }
+        }
+        var reqMissingSnap = Math.max(0, totalMissingSnap - optMissingSnap);
+        reqUnstarted = Math.max(0, unstarted - optUnstarted);
+        if (hasActiveTraits) {
+          craftReqMissingNow = Math.min(craftMissingNow, Math.max(0, reqMissingSnap - completedReqSinceSnap));
+        } else {
+          var activeOptMax = Math.max(0, optMissingSnap - optUnstarted);
+          var minReqCompleted = Math.max(0, completedSinceSnap - activeOptMax);
+          craftReqMissingNow = Math.min(craftMissingNow, Math.max(0, reqMissingSnap - minReqCompleted));
+        }
+      } else if (optTraits.nirnhoned === true) {
+        var unstartedNonNirn = Math.floor(getNum(c, "unstartedNonNirnhoned", 0));
+        var nonNirnMissingSnap = Math.floor(getNum(c, "nonNirnhonedMissing", 0));
+        var nirnMissingSnap = Math.max(0, totalMissingSnap - nonNirnMissingSnap);
+        var unstartedNirn = Math.max(0, unstarted - unstartedNonNirn);
+        var activeNirnMax = Math.max(0, nirnMissingSnap - unstartedNirn);
+        var minNonNirnCompleted = Math.max(0, completedSinceSnap - activeNirnMax);
+        reqUnstarted = unstartedNonNirn;
+        craftReqMissingNow = Math.min(craftMissingNow, Math.max(0, nonNirnMissingSnap - minNonNirnCompleted));
+      } else {
+        reqUnstarted = unstarted;
+        craftReqMissingNow = craftMissingNow;
+      }
+
+      return {
+        craftMissingNow: craftMissingNow,
+        craftReqMissingNow: craftReqMissingNow,
+        unstarted: unstarted,
+        reqUnstarted: reqUnstarted,
+        stillActive: stillActive,
+        latestFinish: latestFinish
+      };
+    }
+
+    function evalCrafting(charRec, todayKey, hasJewelry, todayStr) {
+      var c = getVal(charRec, "crafting", Object.create(null));
+      var cert = getVal(c, "certified", null);
+      var done = getVal(c, "done", null);
+      var started = getVal(c, "started", null);
+      var ready = getVal(c, "ready", null);
+      var bankedDone = getVal(c, "bankedDone", null);
+      var cell = newCell();
+
+      var certCount = 0, doneToday = 0, startedToday = 0, startedEarlierCount = 0, startedEarlier = null, readyInActive = 0;
+      for (var k = 0; k < CRAFT_SEGMENTS_ORDER.length; k++) {
+        var spec = CRAFT_SEGMENTS_ORDER[k];
+        if (getVal(cert, spec.key, false) === true && (spec.key !== "jewelry" || hasJewelry)) {
+          certCount++;
+          var dDay = getNullableNum(done, spec.key);
+          var sDay = getNullableNum(started, spec.key);
+          if (dDay !== null && Math.floor(dDay) >= todayKey) { doneToday++; }
+          if (sDay !== null) {
+            if (Math.floor(sDay) >= todayKey) { startedToday++; }
+            else {
+              startedEarlierCount++;
+              if (startedEarlier === null || Math.floor(sDay) < startedEarlier) { startedEarlier = Math.floor(sDay); }
+            }
+            if (getVal(ready, spec.key, false) === true) { readyInActive++; }
+          }
+        }
+      }
+
+      if (certCount === 0) {
+        cell.text = "N/A"; cell.bg = PALETTE.NA; cell.fg = TEXT_NA;
+        cell.tooltip = "Daily Crafting Writs - No crafting certifications detected.";
+        return applyManualOverrides(cell, charRec, "crafting", todayKey);
+      }
+
+      var activeCount = startedToday + startedEarlierCount;
+      var effReady = activeCount > 0 ? Math.min(readyInActive, activeCount) : 0;
+      var lastDoneDay = getNullableNum(c, "lastCompletedDay");
+      var tipParts = [];
+
+      if (doneToday >= certCount && activeCount === 0) {
+        cell.text = todayStr; cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+      } else {
+        var segs = [];
+        for (var j = 0; j < CRAFT_SEGMENTS_ORDER.length; j++) {
+          var sp = CRAFT_SEGMENTS_ORDER[j];
+          var isCert = getVal(cert, sp.key, false) === true;
+          var lockedJ = (sp.key === "jewelry" && !hasJewelry);
+          if (!isCert || lockedJ) {
+            segs.push({ text: sp.letter, bg: PALETTE.NA, fg: TEXT_DIM });
+          } else {
+            var dd = getNullableNum(done, sp.key);
+            var sd = getNullableNum(started, sp.key);
+            var bd = getNullableNum(bankedDone, sp.key);
+            var isR = getVal(ready, sp.key, false) === true;
+            var isD = dd !== null && Math.floor(dd) >= todayKey;
+            var isB = bd !== null && Math.floor(bd) >= todayKey;
+            if (sd !== null) {
+              if (isR) {
+                segs.push({ text: sp.letter, bg: PALETTE.READY_TURN_IN, fg: TEXT_NORMAL });
+                tipParts.push(sp.letter + ": Turn In");
+              } else if (Math.floor(sd) >= todayKey) {
+                segs.push({ text: sp.letter, bg: PALETTE.STARTED_NOW, fg: TEXT_NORMAL });
+                tipParts.push(sp.letter + ": In Progress");
+              } else {
+                segs.push({ text: sp.letter, bg: PALETTE.STARTED_OLD, fg: TEXT_NORMAL });
+                tipParts.push(sp.letter + ": Banked " + formatDayKey(Math.floor(sd), dateFormat));
+              }
+            } else if (isD) {
+              segs.push({ text: sp.letter, bg: PALETTE.DONE, fg: TEXT_NORMAL });
+              tipParts.push(sp.letter + ": Done");
+            } else {
+              segs.push({ text: sp.letter, bg: PALETTE.NEUTRAL, fg: TEXT_DIM });
+              tipParts.push(sp.letter + ": " + (isB ? "Avail (banked done)" : "Pending"));
+            }
+          }
+        }
+        cell.segments = segs;
+        if (effReady > 0) { cell.isReadyTurnIn = true; }
+        if (startedToday > 0 || doneToday > 0) { cell.text = doneToday + "/" + certCount + " " + todayStr; }
+        else if (startedEarlier !== null) { cell.text = doneToday + "/" + certCount + " " + formatDayKey(startedEarlier, dateFormat); }
+        else if (lastDoneDay !== null) { cell.text = formatDayKey(Math.floor(lastDoneDay), dateFormat); cell.fg = TEXT_DIM; }
+        else { cell.text = "--"; cell.fg = TEXT_DIM; }
+      }
+      cell.tooltip = ("Daily Crafting Writs (" + doneToday + "/" + certCount + ")\n" + tipParts.join("  ")).trim();
+      return applyManualOverrides(cell, charRec, "crafting", todayKey);
+    }
+
+    function evalCraftingLeveled(charRec, todayKey, hasJewelry) {
+      var cl = getVal(charRec, "craftingLeveled", null);
+      var cell = newCell();
+      if (!isObj(cl) || objCount(cl) === 0) {
+        cell.fg = TEXT_DIM; cell.tooltip = "Crafting Leveled - Log in to snapshot.";
+        return applyManualOverrides(cell, charRec, "craft_leveled", todayKey);
+      }
+      var allMax = true;
+      var segs = [];
+      var tips = ["Crafting Leveled (BCWJAEP):"];
+      for (var k = 0; k < CRAFT_SEGMENTS_ORDER.length; k++) {
+        var sp = CRAFT_SEGMENTS_ORDER[k];
+        var info = getVal(cl, sp.key, Object.create(null));
+        var rank = Math.floor(getNum(info, "rank", 0));
+        var passive = Math.floor(getNum(info, "passive", 0));
+        var maxP = Math.floor(getNum(info, "maxPassive", 10));
+        var skillMaxed = getBool(info, "skillMaxed", false) || rank >= 50;
+        var fully = getBool(info, "fullyLeveled", false) || (skillMaxed && passive >= maxP);
+        if (sp.key === "jewelry" && !hasJewelry) {
+          segs.push({ text: "", bg: PALETTE.NA, fg: TEXT_DIM });
+          tips.push("  J: Locked (Summerset/ESO+)");
+        } else if (fully) {
+          segs.push({ text: "", bg: PALETTE.MAX, fg: TEXT_NORMAL });
+          tips.push("  " + sp.letter + ": Lv " + rank + "/50 (Passive " + passive + "/" + maxP + " - MAX)");
+        } else if (skillMaxed) {
+          allMax = false;
+          segs.push({ text: sp.letter.toLowerCase(), bg: PALETTE.STARTED_NOW, fg: TEXT_NORMAL });
+          tips.push("  " + sp.letter + ": Lv " + rank + "/50 (Passive " + passive + "/" + maxP + ")");
+        } else {
+          allMax = false;
+          segs.push({ text: sp.letter, bg: PALETTE.LOW_LEVEL, fg: TEXT_NORMAL });
+          tips.push("  " + sp.letter + ": Lv " + rank + "/50 (Passive " + passive + "/" + maxP + ")");
+        }
+      }
+      if (allMax) { cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true; }
+      else { cell.segments = segs; }
+      cell.tooltip = tips.join("\n");
+      return applyManualOverrides(cell, charRec, "craft_leveled", todayKey);
+    }
+
+    function evalTraitResearch(charRec, todayKey, hasJewelry, isFirstPrimaryOrAlt) {
+      var tr = getVal(charRec, "traitResearch", null);
+      var crafts = getVal(tr, "crafts", null);
+      var optTraits = getEffectiveOptionalTraits(charRec, isFirstPrimaryOrAlt);
+      var cell = newCell();
+      if (!isObj(crafts) || objCount(crafts) === 0) {
+        cell.fg = TEXT_DIM; cell.tooltip = "Trait Research - Log in to snapshot.";
+        return applyManualOverrides(cell, charRec, "trait_research", todayKey);
+      }
+      if (getBool(tr, "allMaxed", false) || Math.floor(getNum(tr, "totalMissing", 0)) === 0) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+        cell.tooltip = "Trait Research - All traits researched!";
+        return applyManualOverrides(cell, charRec, "trait_research", todayKey);
+      }
+
+      var hasReqOpen = false;
+      var segs = [];
+      var earliestReqOpen = null;
+      var earliestOptActive = null;
+      var latestReqFinish = null;
+      var totalMissingNow = 0;
+      var totalReqMissingNow = 0;
+      var tips = ["Trait Research:"];
+
+      for (var k = 0; k < RESEARCH_STATION_ORDER.length; k++) {
+        var sp = RESEARCH_STATION_ORDER[k];
+        var c = getVal(crafts, sp.key, null);
+        if (sp.key === "jewelry" && !hasJewelry) {
+          segs.push({ text: "", bg: PALETTE.NA, fg: TEXT_DIM });
+          tips.push("  Jewelry: Locked (Summerset/ESO+)");
+        } else if (isObj(c)) {
+          var maxSlots = Math.max(1, Math.floor(getNum(c, "maxSlots", 1)));
+          var sum = computeCraftTraitSummary(c, true, optTraits);
+          totalMissingNow += sum.craftMissingNow;
+          totalReqMissingNow += sum.craftReqMissingNow;
+          var optMissing = Math.max(0, sum.craftMissingNow - sum.craftReqMissingNow);
+
+          if (sum.craftMissingNow === 0) {
+            segs.push({ text: "", bg: PALETTE.MAX, fg: TEXT_NORMAL });
+            tips.push("  " + sp.label + ": MAX");
+          } else if (sum.craftReqMissingNow === 0) {
+            if (sum.stillActive.length > 0 && (earliestOptActive === null || sum.stillActive[0] < earliestOptActive)) {
+              earliestOptActive = sum.stillActive[0];
+            }
+            segs.push({ text: "", bg: PALETTE.ENOUGH, fg: TEXT_NORMAL });
+            if (sum.stillActive.length > 0) {
+              tips.push("  " + sp.label + ": ENOUGH (" + sum.stillActive.length + "/" + maxSlots + " active, " + optMissing + " opt left, next " + formatLocalDateTime(sum.stillActive[0], dateFormat, false) + ")");
+            } else {
+              tips.push("  " + sp.label + ": ENOUGH (" + optMissing + " optional left)");
+            }
+          } else if (sum.reqUnstarted > 0 && sum.stillActive.length < maxSlots) {
+            hasReqOpen = true;
+            segs.push({ text: sp.short, bg: PALETTE.STARTED_NOW, fg: TEXT_NORMAL });
+            tips.push("  " + sp.label + ": OPEN SLOT (" + sum.stillActive.length + "/" + maxSlots + " active, " + sum.reqUnstarted + " req / " + optMissing + " opt)");
+          } else {
+            if (sum.reqUnstarted > 0 && sum.stillActive.length > 0) {
+              if (earliestReqOpen === null || sum.stillActive[0] < earliestReqOpen) { earliestReqOpen = sum.stillActive[0]; }
+              tips.push("  " + sp.label + ": " + sum.stillActive.length + "/" + maxSlots + " active, next slot " + formatLocalDateTime(sum.stillActive[0], dateFormat, false) + " (" + sum.reqUnstarted + " req unstarted)");
+            } else if (sum.latestFinish !== null) {
+              if (latestReqFinish === null || sum.latestFinish > latestReqFinish) { latestReqFinish = sum.latestFinish; }
+              tips.push("  " + sp.label + ": Finishing last required (" + formatLocalDateTime(sum.latestFinish, dateFormat, false) + ")");
+            }
+            segs.push({ text: "", bg: PALETTE.DONE, fg: TEXT_NORMAL });
+          }
+        } else {
+          segs.push({ text: "", bg: PALETTE.NA, fg: TEXT_DIM });
+        }
+      }
+
+      if (totalMissingNow === 0) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+        cell.tooltip = tips.join("\n") + "\nAll accessible traits are researched!";
+        return applyManualOverrides(cell, charRec, "trait_research", todayKey);
+      }
+
+      var onlyOptional = (totalReqMissingNow === 0);
+      if (hasReqOpen) {
+        cell.segments = segs;
+      } else if (!onlyOptional) {
+        if (earliestReqOpen !== null) {
+          cell.text = formatLocalDateTime(earliestReqOpen, dateFormat, true);
+          cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+        } else if (latestReqFinish !== null) {
+          cell.text = formatLocalDateTime(latestReqFinish, dateFormat, true);
+          cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+        } else {
+          cell.text = "READY"; cell.fg = TEXT_READY;
+        }
+      } else {
+        cell.text = earliestOptActive !== null ? formatLocalDateTime(earliestOptActive, dateFormat, true) : "ENOUGH";
+        cell.bg = PALETTE.ENOUGH; cell.fg = TEXT_NORMAL; cell.isDoneToday = true;
+        tips.push("ENOUGH: All required traits done (only optional traits remain).");
+      }
+      cell.tooltip = tips.join("\n");
+      return applyManualOverrides(cell, charRec, "trait_research", todayKey);
+    }
+
+    function evalResearchScroll(charRec, todayKey, hasJewelry, isFirstPrimaryOrAlt) {
+      var tr = getVal(charRec, "traitResearch", Object.create(null));
+      var rs = getVal(charRec, "researchScroll", Object.create(null));
+      var crafts = getVal(tr, "crafts", null);
+      var optTraits = getEffectiveOptionalTraits(charRec, isFirstPrimaryOrAlt);
+      var hasSnap = isObj(crafts) && objCount(crafts) > 0;
+      var accMissing = 0, accReqMissing = 0;
+      if (hasSnap) {
+        for (var k = 0; k < RESEARCH_STATION_ORDER.length; k++) {
+          var sp = RESEARCH_STATION_ORDER[k];
+          if (sp.key !== "jewelry" || hasJewelry) {
+            var c = getVal(crafts, sp.key, null);
+            if (isObj(c)) {
+              var sum = computeCraftTraitSummary(c, false, optTraits);
+              accMissing += sum.craftMissingNow;
+              accReqMissing += sum.craftReqMissingNow;
+            }
+          }
+        }
+      }
+      var cell = newCell();
+      if (getBool(tr, "allMaxed", false) || (hasSnap && accMissing === 0)) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+        cell.tooltip = "Trait Research Scroll - All accessible traits researched.";
+        return applyManualOverrides(cell, charRec, "research_scroll", todayKey);
+      }
+      var onlyOpt = hasSnap && accMissing > 0 && accReqMissing === 0;
+      var allReadyAt = getNullableNum(rs, "allReadyAt");
+      var readyAt = allReadyAt !== null ? allReadyAt : getNum(rs, "readyAt", 0);
+      var byCraft = getVal(rs, "byCraft", null);
+      if (isObj(byCraft)) {
+        for (var j = 0; j < RESEARCH_STATION_ORDER.length; j++) {
+          var sp2 = RESEARCH_STATION_ORDER[j];
+          if (sp2.key !== "jewelry" || hasJewelry) {
+            var ts = getNum(byCraft, sp2.key, 0);
+            if (ts > nowTs && ts > readyAt) { readyAt = ts; }
+          }
+        }
+      }
+      if (readyAt > nowTs) {
+        cell.text = formatLocalDateTime(readyAt, dateFormat, true);
+        cell.bg = onlyOpt ? PALETTE.ENOUGH : PALETTE.DONE;
+        cell.isDoneToday = true;
+        cell.tooltip = "Research Scroll - Next ready: " + formatLocalDateTime(readyAt, dateFormat, false) + " (" + formatDetailedCountdown(readyAt - nowTs) + ")";
+      } else if (onlyOpt) {
+        cell.text = "ENOUGH"; cell.bg = PALETTE.ENOUGH; cell.fg = TEXT_NORMAL; cell.isDoneToday = true;
+        cell.tooltip = "Research Scroll - ENOUGH (only optional traits remain).";
+      } else {
+        cell.text = "READY"; cell.fg = TEXT_READY;
+        cell.tooltip = "Research Scroll - Ready to use now.";
+      }
+      return applyManualOverrides(cell, charRec, "research_scroll", todayKey);
+    }
+
+    function evalRiding(charRec, todayKey, todayStr) {
+      var r = getVal(charRec, "riding", null);
+      var hasData = isObj(r);
+      var spd = Math.floor(getNum(r, "speed", 0));
+      var sta = Math.floor(getNum(r, "stamina", 0));
+      var cap = Math.floor(getNum(r, "capacity", 0));
+      var mSpd = Math.max(1, Math.floor(getNum(r, "maxSpeed", 60)));
+      var mSta = Math.max(1, Math.floor(getNum(r, "maxStamina", 60)));
+      var mCap = Math.max(1, Math.floor(getNum(r, "maxCapacity", 60)));
+      var isMaxed = hasData && (getBool(r, "maxed", false) || (spd >= mSpd && sta >= mSta && cap >= mCap));
+      var stats = hasData ? (pad2(spd) + "/" + pad2(sta) + "/" + pad2(cap)) : "";
+      var trainedDay = getNullableNum(r, "trainedDay");
+      var nextTrain = getNum(r, "nextTrainTime", 0);
+      var isTrained = hasData && ((trainedDay !== null && Math.floor(trainedDay) >= todayKey) || nextTrain > nowTs);
+
+      var cell = newCell();
+      if (isMaxed) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+        cell.tooltip = "Riding Skills - MAXED (60/60/60)";
+      } else if (isTrained) {
+        var dayStr = (trainedDay !== null && Math.floor(trainedDay) > todayKey) ? formatDayKey(Math.floor(trainedDay), dateFormat) : todayStr;
+        cell.text = stats ? (dayStr + " " + stats) : dayStr;
+        cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+        cell.tooltip = "Riding - Trained today (" + dayStr + ") | " + stats;
+      } else {
+        cell.text = stats ? ("AVAIL " + stats) : "AVAIL";
+        cell.fg = TEXT_READY;
+        cell.tooltip = "Riding - Available to train | " + stats;
+      }
+      return applyManualOverrides(cell, charRec, "riding", todayKey);
+    }
+
+    function evalStandardDailyTask(charRec, taskRec, rowId, todayKey, opts, todayStr) {
+      var title = opts.title;
+      var cell = newCell();
+      var doneDay = getNullableNum(taskRec, "doneDay");
+      var isActive = hasActiveQuestEntry(taskRec);
+      var isReady = isActive && isQuestReadyToTurnIn(taskRec);
+      var startedDay = isActive ? getNullableNum(taskRec, "startedDay") : null;
+
+      if (opts.minLevel !== undefined) {
+        var lvl = Math.floor(getNum(charRec, "level", 1));
+        if (lvl < opts.minLevel) {
+          cell.text = "Lv " + lvl; cell.bg = PALETTE.LOW_LEVEL; cell.isUnavailable = true;
+          cell.tooltip = title + " - Requires Level " + opts.minLevel + " (Lv " + lvl + ")";
+          return applyManualOverrides(cell, charRec, rowId, todayKey);
+        }
+      }
+      if (opts.unlockKey !== undefined) {
+        var unlocked = (opts.isUnlocked !== undefined) ? Boolean(opts.isUnlocked) : getBool(getVal(charRec, "unlocks", null), opts.unlockKey, false);
+        if (!unlocked && doneDay === null && startedDay === null) {
+          cell.text = "N/A"; cell.bg = PALETTE.NA; cell.fg = TEXT_NA;
+          cell.tooltip = title + " - Not unlocked";
+          return applyManualOverrides(cell, charRec, rowId, todayKey);
+        }
+      }
+
+      var isAvail = (opts.isAvailable !== undefined) ? Boolean(opts.isAvailable) : true;
+      var qName = getStr(taskRec, "questName", "");
+      var qSuffix = qName ? ("\nQuest: " + qName) : "";
+
+      if (doneDay !== null && Math.floor(doneDay) >= todayKey) {
+        var ds = Math.floor(doneDay) === todayKey ? todayStr : formatDayKey(Math.floor(doneDay), dateFormat);
+        cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+        if (isActive) { cell.text = ds + "+"; cell.fg = TEXT_READY; } else { cell.text = ds; }
+        cell.tooltip = title + " - Completed today (" + ds + ")" + qSuffix;
+      } else if (startedDay !== null) {
+        var ss = Math.floor(startedDay) === todayKey ? todayStr : formatDayKey(Math.floor(startedDay), dateFormat);
+        cell.text = ss;
+        if (isReady && isAvail) {
+          cell.bg = PALETTE.READY_TURN_IN; cell.isReadyTurnIn = true;
+          cell.tooltip = title + " - Ready to turn in! (" + ss + ")" + qSuffix;
+        } else if (Math.floor(startedDay) >= todayKey) {
+          cell.bg = PALETTE.STARTED_NOW;
+          cell.tooltip = title + " - Started today (" + ss + ")" + qSuffix;
+        } else {
+          cell.bg = PALETTE.STARTED_OLD;
+          cell.tooltip = title + " - Banked quest from " + ss + (isAvail ? "" : " (Seasonal event not active)") + qSuffix;
+        }
+      } else if (!isAvail) {
+        cell.text = "N/A"; cell.bg = PALETTE.NA; cell.fg = TEXT_NA; cell.isUnavailable = true;
+        cell.tooltip = title + " - Seasonal event (not currently active)";
+      } else {
+        cell.text = "AVAIL"; cell.fg = TEXT_READY;
+        cell.tooltip = title + " - Available today";
+      }
+      return applyManualOverrides(cell, charRec, rowId, todayKey);
+    }
+
+    function evalDragonguardChest(charRec, acctRec, todayKey, todayStr) {
+      var cell = newCell();
+      var u = getVal(charRec, "unlocks", null);
+      if (!getBool(u, "dragonguardChest", false)) {
+        cell.text = "N/A"; cell.bg = PALETTE.NA; cell.fg = TEXT_NA; cell.isUnavailable = true;
+        var prog = getNullableNum(u, "dragonguardChestProgress");
+        var req = getNullableNum(u, "dragonguardChestRequired");
+        var pLine = (prog !== null && req !== null && req > 0) ? (" (" + Math.floor(prog) + "/" + Math.floor(req) + ")") : "";
+        cell.tooltip = "Dragonguard Supply Chest - Requires 30 Dragonguard quests" + pLine;
+        return applyManualOverrides(cell, charRec, "dragonguard_chest", todayKey);
+      }
+      var doneDay = getNullableNum(acctRec, "dragonguardChestDoneDay");
+      var by = getStr(acctRec, "dragonguardChestLootedBy", "");
+      if (doneDay !== null && Math.floor(doneDay) >= todayKey) {
+        var ds = Math.floor(doneDay) === todayKey ? todayStr : formatDayKey(Math.floor(doneDay), dateFormat);
+        cell.text = ds; cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+        cell.tooltip = "Dragonguard Supply Chest - Looted today (" + ds + ")" + (by ? (" by " + by) : "");
+      } else {
+        cell.text = "AVAIL"; cell.fg = TEXT_READY;
+        cell.tooltip = "Dragonguard Supply Chest - Available today (account-wide)";
+      }
+      return applyManualOverrides(cell, charRec, "dragonguard_chest", todayKey);
+    }
+
+    function evalLFG(charRec, fieldPrefix, rowId, title, todayKey, todayStr) {
+      var cell = newCell();
+      var lvl = Math.floor(getNum(charRec, "level", 1));
+      if (lvl < 10) {
+        cell.text = "Lv " + lvl; cell.bg = PALETTE.LOW_LEVEL; cell.isUnavailable = true;
+        cell.tooltip = title + " - Requires Level 10 (Lv " + lvl + ")";
+        return applyManualOverrides(cell, charRec, rowId, todayKey);
+      }
+      var lfg = getVal(charRec, "lfg", null);
+      var doneDay = getNullableNum(lfg, fieldPrefix + "DoneDay");
+      if (doneDay !== null && Math.floor(doneDay) >= todayKey) {
+        var ds = Math.floor(doneDay) === todayKey ? todayStr : formatDayKey(Math.floor(doneDay), dateFormat);
+        cell.text = ds; cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+        cell.tooltip = title + " - Claimed today (" + ds + ")";
+      } else {
+        cell.text = "AVAIL"; cell.fg = TEXT_READY;
+        cell.tooltip = title + " - Daily transmute reward available";
+      }
+      return applyManualOverrides(cell, charRec, rowId, todayKey);
+    }
+
+    function evalCharacterLevel(charRec, todayKey) {
+      var lvl = Math.floor(getNum(charRec, "level", 1));
+      var cp = Math.floor(getNum(charRec, "cp", 0));
+      var cell = newCell();
+      if (lvl >= 50) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+        cell.tooltip = "Character Level - Level 50 (CP " + cp + ")";
+      } else {
+        cell.text = "Lv " + lvl; cell.bg = PALETTE.LOW_LEVEL;
+        cell.tooltip = "Character Level - Level " + lvl + "/50";
+      }
+      return applyManualOverrides(cell, charRec, "char_level", todayKey);
+    }
+
+    function evalCompanions(charRec, todayKey) {
+      var comps = getVal(charRec, "companions", null);
+      var cell = newCell();
+      if (!isObj(comps) || objCount(comps) === 0) {
+        cell.fg = TEXT_DIM; cell.tooltip = "Companions - Log in to snapshot.";
+        return applyManualOverrides(cell, charRec, "companions", todayKey);
+      }
+      var unlocked = 0;
+      var segs = [];
+      var tips = ["Summonable Companions:"];
+      for (var k = 0; k < COMPANION_CATALOG.length; k++) {
+        var comp = COMPANION_CATALOG[k];
+        if (getVal(comps, comp.key, false) === true) {
+          unlocked++;
+          segs.push({ text: comp.letter, bg: PALETTE.DONE, fg: TEXT_NORMAL });
+          tips.push("  " + comp.name + " (" + comp.letter + ") - Unlocked");
+        } else {
+          segs.push({ text: "", bg: PALETTE.NA, fg: TEXT_DIM });
+          tips.push("  " + comp.name + " (" + comp.letter + ") - Locked");
+        }
+      }
+      if (unlocked >= COMPANION_CATALOG.length) { cell.text = "ALL (" + unlocked + ")"; cell.bg = PALETTE.MAX; cell.isMaxed = true; }
+      else { cell.segments = segs; }
+      cell.tooltip = tips.join("\n");
+      return applyManualOverrides(cell, charRec, "companions", todayKey);
+    }
+
+    function evalClassSkills(charRec, todayKey) {
+      var s = getVal(charRec, "skills", null);
+      var lines = getSeqList(getVal(s, "classLines", null));
+      var cell = newCell();
+      if (getBool(s, "classMasteryUnlocked", false)) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+      } else if (lines.length > 0) {
+        cell.text = lines.map(function (ln) { return String(Math.floor(getNum(ln, "rank", 0))); }).join("/");
+        cell.bg = PALETTE.LOW_LEVEL;
+      }
+      var tips = ["Class Skills (" + getStr(charRec, "className", "") + ")"];
+      for (var k = 0; k < lines.length; k++) {
+        tips.push("  " + getStr(lines[k], "name", "?") + ": Lv " + Math.floor(getNum(lines[k], "rank", 0)) + "/" + Math.floor(getNum(lines[k], "maxRank", 50)));
+      }
+      cell.tooltip = tips.join("\n");
+      return applyManualOverrides(cell, charRec, "skill_class", todayKey);
+    }
+
+    function evalDualSkillLine(charRec, keyA, shortA, keyB, shortB, rowId, title, todayKey) {
+      var lines = getVal(getVal(charRec, "skills", null), "lines", null);
+      var a = getVal(lines, keyA, null);
+      var b = getVal(lines, keyB, null);
+      var cell = newCell();
+      if (!(getBool(a, "discovered", false) || getBool(b, "discovered", false))) {
+        cell.text = "N/A"; cell.bg = PALETTE.NA; cell.fg = TEXT_NA;
+        cell.tooltip = title + " - Not unlocked";
+        return applyManualOverrides(cell, charRec, rowId, todayKey);
+      }
+      if (getBool(a, "maxed", false) && getBool(b, "maxed", false)) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+      } else {
+        cell.text = shortA + ":" + Math.floor(getNum(a, "rank", 0)) + " " + shortB + ":" + Math.floor(getNum(b, "rank", 0));
+        cell.bg = PALETTE.LOW_LEVEL;
+      }
+      cell.tooltip = title + " - " + shortA + ": Lv " + Math.floor(getNum(a, "rank", 0)) + "/" + Math.floor(getNum(a, "maxRank", 10)) +
+        " | " + shortB + ": Lv " + Math.floor(getNum(b, "rank", 0)) + "/" + Math.floor(getNum(b, "maxRank", 10));
+      return applyManualOverrides(cell, charRec, rowId, todayKey);
+    }
+
+    function evalLegerdemain(charRec, todayKey, todayStr) {
+      var lines = getVal(getVal(charRec, "skills", null), "lines", null);
+      var line = getVal(lines, "legerdemain", null);
+      var leg = getVal(charRec, "legerdemain", null);
+      var cell = newCell();
+      if (!getBool(line, "discovered", false)) {
+        cell.text = "N/A"; cell.bg = PALETTE.NA; cell.fg = TEXT_NA;
+        cell.tooltip = "Legerdemain - Not unlocked";
+        return applyManualOverrides(cell, charRec, "skill_legerdemain", todayKey);
+      }
+      var sameDay = Math.floor(getNum(leg, "dayKey", 0)) === todayKey;
+      var fUsed = sameDay ? Math.floor(getNum(leg, "fenceUsed", 0)) : 0;
+      var fMax = Math.max(1, Math.floor(getNum(leg, "fenceMax", 50)));
+      var lUsed = sameDay ? Math.floor(getNum(leg, "launderUsed", 0)) : 0;
+      var lMax = Math.max(1, Math.floor(getNum(leg, "launderMax", 50)));
+      var doneDay = getNullableNum(leg, "doneDay");
+      var doneToday = doneDay !== null && Math.floor(doneDay) >= todayKey;
+      var rank = Math.floor(getNum(line, "rank", 0));
+      var maxed = getBool(line, "maxed", false);
+
+      if (doneToday) {
+        cell.text = maxed ? todayStr : ("L" + rank + " " + todayStr);
+        cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+      } else if (maxed) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+      } else if (sameDay && (fUsed > 0 || lUsed > 0)) {
+        cell.text = "L" + rank + " " + (fUsed + lUsed) + "/" + (fMax + lMax);
+        cell.bg = PALETTE.STARTED_NOW;
+      } else {
+        cell.text = "Lv " + rank; cell.bg = PALETTE.LOW_LEVEL;
+      }
+      cell.tooltip = "Legerdemain Lv " + rank + "/" + Math.floor(getNum(line, "maxRank", 20)) + " | Fence " + fUsed + "/" + fMax + " | Launder " + lUsed + "/" + lMax;
+      return applyManualOverrides(cell, charRec, "skill_legerdemain", todayKey);
+    }
+
+    function evalSkillWithOptionalDaily(charRec, skillKey, taskKey, rowId, title, todayKey, todayStr) {
+      var lines = getVal(getVal(charRec, "skills", null), "lines", null);
+      var line = getVal(lines, skillKey, null);
+      var task = taskKey ? getVal(getVal(charRec, "tasks", null), taskKey, null) : null;
+      var cell = newCell();
+      if (!getBool(line, "discovered", false)) {
+        cell.text = "N/A"; cell.bg = PALETTE.NA; cell.fg = TEXT_NA;
+        cell.tooltip = title + " - Not unlocked";
+        return applyManualOverrides(cell, charRec, rowId, todayKey);
+      }
+      var doneDay = getNullableNum(task, "doneDay");
+      var doneToday = doneDay !== null && Math.floor(doneDay) >= todayKey;
+      var isActive = hasActiveQuestEntry(task);
+      var isReady = isActive && isQuestReadyToTurnIn(task);
+      var startedDay = isActive ? getNullableNum(task, "startedDay") : null;
+      var rank = Math.floor(getNum(line, "rank", 0));
+      var maxed = getBool(line, "maxed", false);
+
+      if (doneToday) {
+        var suf = isActive ? "+" : "";
+        cell.text = maxed ? ("MAX " + todayStr + suf) : ("L" + rank + " " + todayStr + suf);
+        cell.bg = PALETTE.DONE; cell.isDoneToday = true;
+        if (isActive) { cell.fg = TEXT_READY; }
+      } else if (startedDay !== null) {
+        var ds = Math.floor(startedDay) === todayKey ? todayStr : formatDayKey(Math.floor(startedDay), dateFormat);
+        cell.text = maxed ? ("MAX " + ds) : ("L" + rank + " " + ds);
+        if (isReady) { cell.bg = PALETTE.READY_TURN_IN; cell.isReadyTurnIn = true; }
+        else if (Math.floor(startedDay) >= todayKey) { cell.bg = PALETTE.STARTED_NOW; }
+        else { cell.bg = PALETTE.STARTED_OLD; }
+      } else if (maxed) {
+        cell.text = "MAX"; cell.bg = PALETTE.MAX; cell.isMaxed = true;
+      } else {
+        cell.text = "Lv " + rank; cell.bg = PALETTE.LOW_LEVEL;
+      }
+      cell.tooltip = title + " - Lv " + rank + "/" + Math.floor(getNum(line, "maxRank", 10));
+      return applyManualOverrides(cell, charRec, rowId, todayKey);
+    }
+
+    function evalAccountLogin(acctRec, todayKey, todayStr) {
+      var cell = newCell();
+      var ld = getNullableNum(acctRec, "lastLoginDay");
+      if (ld === null) { cell.text = "Never"; cell.fg = TEXT_DIM; cell.tooltip = "No login recorded"; return cell; }
+      cell.text = Math.floor(ld) === todayKey ? todayStr : formatDayKey(Math.floor(ld), dateFormat);
+      if (Math.floor(ld) >= todayKey) { cell.bg = PALETTE.DONE; cell.isDoneToday = true; }
+      cell.tooltip = "Last logged in: " + formatFullDayKey(Math.floor(ld));
+      return cell;
+    }
+
+    function evalAccountMail(acctRec) {
+      var cell = newCell();
+      var m = getEffectiveMailExpiry(acctRec);
+      if (m.expTs === null) {
+        var unread = Math.floor(getNum(acctRec, "mailUnreadCount", 0));
+        if (unread > 0) {
+          cell.text = "Mail(" + unread + ")"; cell.bg = PALETTE.MAIL_WARN;
+          cell.tooltip = unread + " unread mail(s)";
+        } else if (getVal(acctRec, "mailLastScanTime", null) !== null || Math.floor(getNum(acctRec, "mailCount", -1)) === 0) {
+          cell.text = "Clean"; cell.bg = PALETTE.DONE;
+          cell.tooltip = "No expiring mail in inbox";
+        } else {
+          cell.text = "Unchecked"; cell.fg = TEXT_DIM;
+          cell.tooltip = "Open mailbox once to scan mail expiration";
+        }
+        return cell;
+      }
+      var daysLeft = (m.expTs - nowTs) / SECONDS_IN_DAY;
+      var fmt = formatMailExpiry(daysLeft, m.isInferred, m.subDay);
+      cell.text = fmt.label;
+      cell.bg = fmt.level === "crit" ? PALETTE.MAIL_CRIT : (fmt.level === "warn" ? PALETTE.MAIL_WARN : PALETTE.DONE);
+      cell.tooltip = "Mail expires in " + daysLeft.toFixed(1) + "d | " + (m.isInferred ? ("Inferred hireling mail from " + m.detail) : ("Subject: " + m.detail));
+      return cell;
+    }
+
+    function evalAccountCompanionBuffs(acctRec) {
+      var buffs = getVal(acctRec, "companionBuffs", null);
+      var cell = newCell();
+      if (!isObj(buffs) || objCount(buffs) === 0) {
+        cell.fg = TEXT_DIM; cell.tooltip = "Companion Keepsake Buffs - Log in to snapshot."; return cell;
+      }
+      var count = 0;
+      var segs = [];
+      for (var k = 0; k < COMPANION_CATALOG.length; k++) {
+        var comp = COMPANION_CATALOG[k];
+        if (getVal(buffs, comp.key, false) === true) {
+          count++;
+          segs.push({ text: comp.letter, bg: PALETTE.MAX, fg: TEXT_NORMAL });
+        } else {
+          segs.push({ text: "", bg: PALETTE.NA, fg: TEXT_DIM });
+        }
+      }
+      if (count >= COMPANION_CATALOG.length) { cell.text = "ALL (" + count + ")"; cell.bg = PALETTE.MAX; cell.isMaxed = true; }
+      else { cell.segments = segs; }
+      cell.tooltip = "Permanent Companion Buffs: " + count + "/" + COMPANION_CATALOG.length;
+      return cell;
+    }
+
+    function evalAccountSetStations(acctRec) {
+      var ss = getVal(acctRec, "setStations", null);
+      var stations = getVal(ss, "stations", null);
+      var cell = newCell();
+      var anyScanned = false, allComplete = true, maxTotal = 0;
+      var segs = [];
+      var tips = ["Grand Master Set Stations:"];
+      for (var k = 0; k < RESEARCH_STATION_ORDER.length; k++) {
+        var sp = RESEARCH_STATION_ORDER[k];
+        var st = getVal(stations, sp.key, null);
+        var scanned = getNum(st, "lastScanned", 0) > 0;
+        var have = Math.floor(getNum(st, "unlockedCount", 0));
+        var total = Math.floor(getNum(st, "totalCount", 0));
+        if (total > maxTotal) { maxTotal = total; }
+        if (scanned) {
+          anyScanned = true;
+          var complete = total > 0 && have >= total;
+          if (!complete) { allComplete = false; }
+          var bg = complete ? PALETTE.MAX : (have > 0 ? PALETTE.STARTED_NOW : PALETTE.NEUTRAL);
+          segs.push({ text: sp.short, bg: bg, fg: TEXT_NORMAL });
+          tips.push("  " + sp.label + ": " + have + "/" + total);
+        } else {
+          allComplete = false;
+          segs.push({ text: "", bg: PALETTE.NA, fg: TEXT_DIM });
+          tips.push("  " + sp.label + ": Unscanned");
+        }
+      }
+      if (!anyScanned) { cell.text = "Unscanned"; cell.fg = TEXT_DIM; }
+      else if (allComplete && maxTotal > 0) { cell.text = "ALL (" + maxTotal + ")"; cell.bg = PALETTE.MAX; cell.isMaxed = true; }
+      else { cell.segments = segs; }
+      cell.tooltip = tips.join("\n");
+      return cell;
+    }
+
+    function isEventRecRecentlyActive(evtRec, todayKey) {
+      if (!isObj(evtRec)) { return false; }
+      var activeWindow = Math.min(Math.max(lookbackDays, 0), 2);
+      var accDay = getNullableNum(evtRec, "acceptedDay");
+      if (accDay !== null) {
+        var aAge = daysBetweenKeys(todayKey, Math.floor(accDay));
+        if (aAge >= 0 && aAge <= activeWindow) { return true; }
+      }
+      var doneDay = getNullableNum(evtRec, "doneDay");
+      if (doneDay !== null) {
+        var dAge = daysBetweenKeys(todayKey, Math.floor(doneDay));
+        if (dAge >= 0 && dAge <= activeWindow) { return true; }
+      }
+      return false;
+    }
+
+    function shouldShowDynamicRow(byChar, chars, todayKey, rowId) {
+      if (isRowPinned(rowId)) { return true; }
+      var cids = ownKeys(byChar);
+      for (var k = 0; k < cids.length; k++) {
+        var entry = byChar[cids[k]];
+        if (hasActiveQuestEntry(entry) && getNullableNum(entry, "startedDay") !== null) { return true; }
+        var dd = getNullableNum(entry, "doneDay");
+        if (dd !== null && daysBetweenKeys(todayKey, Math.floor(dd)) <= lookbackDays) { return true; }
+      }
+      for (var j = 0; j < chars.length; j++) {
+        if (getActiveOverride(chars[j].rec, rowId, todayKey) !== null) { return true; }
+      }
+      return false;
+    }
+
+    // All-Accounts Alerts (skip PTS)
+    var alerts = [];
+    var srvNamesAll = ownKeys(servers);
+    for (var sIdx = 0; sIdx < srvNamesAll.length; sIdx++) {
+      var srvName = srvNamesAll[sIdx];
+      if (srvName === "PTS") { continue; }
+      var srvRec = servers[srvName];
+      var accts = getVal(srvRec, "accounts", null);
+      if (!isObj(accts)) { continue; }
+      var srvTodayKey = getServerDayKey(srvName, nowTs);
+      var aKeys = ownKeys(accts);
+      for (var aIdx = 0; aIdx < aKeys.length; aIdx++) {
+        var aKey = aKeys[aIdx];
+        var aRec = accts[aKey];
+        if (!isObj(aRec)) { continue; }
+        var hasChars = objCount(getVal(aRec, "characters", null)) > 0;
+        var lld = getNullableNum(aRec, "lastLoginDay");
+        var hasLogin = lld !== null || getNum(aRec, "lastLoginTime", 0) > 0;
+        if (!hasChars && !hasLogin) { continue; }
+        var tier = getAccountTier(aKey);
+        var shortAcct = getStr(aRec, "displayName", getStr(aRec, "account", aKey)).replace(/^@/, "");
+
+        if (tier !== "vanity" || alertVanityMail) {
+          var m = getEffectiveMailExpiry(aRec);
+          if (m.expTs !== null) {
+            var daysLeft = (m.expTs - nowTs) / SECONDS_IN_DAY;
+            var fmt = formatMailExpiry(daysLeft, m.isInferred, m.subDay);
+            if (fmt.level === "crit") {
+              alerts.push({ severity: 1, sortKey: daysLeft, kind: "crit", text: "MAIL " + shortAcct + "(" + srvName + "): " + fmt.label });
+            } else if (fmt.level === "warn") {
+              alerts.push({ severity: 2, sortKey: daysLeft, kind: "warn", text: "Mail " + shortAcct + "(" + srvName + "): " + fmt.label });
+            }
+          } else {
+            var unread = Math.floor(getNum(aRec, "mailUnreadCount", 0));
+            if (unread > 0) {
+              alerts.push({ severity: 2, sortKey: 999, kind: "warn", text: "Mail " + shortAcct + "(" + srvName + "): " + unread + " unread" });
+            }
+          }
+        }
+        if (tier !== "vanity" || alertVanityLogin) {
+          if (lld === null || Math.floor(lld) < srvTodayKey) {
+            alerts.push({ severity: 3, sortKey: 9999, kind: "login", text: "Login " + shortAcct + "(" + srvName + ")" });
+          }
+        }
+      }
+    }
+    alerts.sort(function (a, b) {
+      if (a.severity !== b.severity) { return a.severity - b.severity; }
+      if (a.sortKey !== b.sortKey) { return a.sortKey - b.sortKey; }
+      return a.text < b.text ? -1 : (a.text > b.text ? 1 : 0);
+    });
+
+    // Order servers NA -> EU -> PTS -> extras
+    var orderedServers = [];
+    var seenSrv = Object.create(null);
+    ["NA", "EU", "PTS"].forEach(function (ps) {
+      if (isObj(servers[ps])) { orderedServers.push(ps); seenSrv[ps] = true; }
+    });
+    ownKeys(servers).sort().forEach(function (sk) {
+      if (!seenSrv[sk] && isObj(servers[sk])) { orderedServers.push(sk); }
+    });
+
+    var tabs = [];
+    var vanityTabs = [];
+    var BIG_RANK = 1000000;
+
+    orderedServers.forEach(function (server) {
+      var accts = getVal(servers[server], "accounts", null);
+      if (!isObj(accts)) { return; }
+      var primaries = [], alternates = [], vanityAccts = [];
+      ownKeys(accts).forEach(function (ak) {
+        var aRec = accts[ak];
+        if (!isObj(aRec)) { return; }
+        var hasChars = objCount(getVal(aRec, "characters", null)) > 0;
+        if (!hasChars && getVal(aRec, "lastLoginDay", null) === null) { return; }
+        var tier = getAccountTier(ak);
+        var disp = getStr(aRec, "displayName", getStr(aRec, "account", ak));
+        if (tier === "primary") {
+          primaries.push({ key: ak, disp: disp, rank: primaryRank[ak] || BIG_RANK });
+        } else if (tier === "alternate") {
+          alternates.push({ key: ak, disp: disp, rank: alternateRank[ak] || BIG_RANK });
+        } else {
+          vanityAccts.push(ak);
+        }
+      });
+      function sortTier(a, b) {
+        if (a.rank !== b.rank) { return a.rank - b.rank; }
+        return a.key < b.key ? -1 : (a.key > b.key ? 1 : 0);
+      }
+      primaries.sort(sortTier);
+      alternates.sort(sortTier);
+      primaries.forEach(function (item) {
+        var tid = server + ":" + item.key;
+        if (!isTabHidden(tid)) {
+          tabs.push({ id: tid, label: item.disp.replace(/^@/, "") + " (" + server + ")", server: server, tier: "primary", accounts: [item.key], isVanity: false });
+        }
+      });
+      alternates.forEach(function (item) {
+        var tid = server + ":" + item.key;
+        if (!isTabHidden(tid)) {
+          tabs.push({ id: tid, label: item.disp.replace(/^@/, "") + " (" + server + ")", server: server, tier: "alternate", accounts: [item.key], isVanity: false });
+        }
+      });
+      if (vanityAccts.length > 0) {
+        var vtid = server + ":__vanity__";
+        if (!isTabHidden(vtid)) {
+          vanityTabs.push({ id: vtid, label: "Vanity (" + server + ")", server: server, tier: "vanity", accounts: getOrderedVanityAccounts(server, vanityAccts), isVanity: true });
+        }
+      }
+    });
+    tabs = tabs.concat(vanityTabs);
+
+    if (tabOrderSaved.length > 0 && tabs.length > 1) {
+      var posMap = Object.create(null);
+      var pIdx = 1;
+      tabOrderSaved.forEach(function (tid) {
+        var s = String(tid);
+        if (s && !posMap[s]) { posMap[s] = pIdx++; }
+      });
+      tabs = tabs.map(function (t, idx) { return { pos: posMap[t.id] || (100000 + idx), tab: t }; })
+        .sort(function (a, b) { return a.pos - b.pos; })
+        .map(function (w) { return w.tab; });
+    }
+
+    var defaultSecOrder = ["_sec_crafting", "_sec_daily", "_sec_events", "_sec_zones", "_sec_skills", "_sec_account"];
+    var secOrder = [];
+    var seenSec = Object.create(null);
+    sectionOrderSaved.concat(defaultSecOrder).forEach(function (sid) {
+      var s = String(sid);
+      if (s && !seenSec[s]) { seenSec[s] = true; secOrder.push(s); }
+    });
+
+    var evaluatedTabs = [];
+    tabs.forEach(function (tab) {
+      var server = tab.server;
+      var todayKey = getServerDayKey(server, nowTs);
+      var todayStr = formatDayKey(todayKey, dateFormat);
+      var srvAccts = getVal(servers[server], "accounts", Object.create(null));
+
+      var chars = [];
+      tab.accounts.forEach(function (acctKey) {
+        var acctRec = getVal(srvAccts, acctKey, null);
+        if (!isObj(acctRec)) { return; }
+        var charsMap = getVal(acctRec, "characters", null);
+        var orderedIds = getOrderedCharIds(acctRec);
+        var firstCharId = orderedIds.length > 0 ? orderedIds[0] : "";
+        var hasJewelry = getBool(acctRec, "hasSummersetAccess", true);
+        var totUnlocked = getBool(acctRec, "talesOfTributeUnlocked", false);
+        if (!totUnlocked && isObj(charsMap)) {
+          ownKeys(charsMap).forEach(function (cid2) {
+            if (getBool(getVal(charsMap[cid2], "unlocks", null), "talesOfTribute", false)) { totUnlocked = true; }
+          });
+        }
+        var acctDisp = getStr(acctRec, "displayName", getStr(acctRec, "account", acctKey));
+        orderedIds.forEach(function (cid) {
+          if (isCharColHidden(server, acctKey, cid)) { return; }
+          var cRec = getVal(charsMap, cid, null);
+          if (!isObj(cRec)) { return; }
+          chars.push({
+            charId: cid,
+            name: getStr(cRec, "name", cid),
+            acctKey: acctKey,
+            acctDisp: acctDisp,
+            acctRec: acctRec,
+            rec: cRec,
+            hasJewelry: hasJewelry,
+            totUnlocked: totUnlocked,
+            isFirstPrimaryOrAlt: (!tab.isVanity) && (tab.tier === "primary" || tab.tier === "alternate") && (cid === firstCharId)
+          });
+        });
+      });
+      if (chars.length === 0) { return; }
+
+      var sectionsById = Object.create(null);
+
+      function buildRow(id, label, evalFn, opts) {
+        opts = opts || {};
+        if (isRowHidden(id)) { return null; }
+        var cells = [];
+        var allMax = true;
+        var anyDone = false, anyEligNotDone = false;
+        for (var cIdx = 0; cIdx < chars.length; cIdx++) {
+          var cell = evalFn(chars[cIdx], cIdx);
+          cells.push(cell);
+          if (!cell.isMaxed) { allMax = false; }
+          if (cell.isDoneToday) { anyDone = true; }
+          else if (!cell.isUnavailable && cell.bg !== PALETTE.NA) { anyEligNotDone = true; }
+        }
+        if (opts.autoHideIfAllMax && !showAllRows && !showMaxedSkillRows && !isRowPinned(id) && allMax) { return null; }
+        if (opts.autoHideIfAllDone && !showAllRows && !isRowPinned(id) && anyDone && !anyEligNotDone) { return null; }
+        return { id: id, label: label, cells: cells, isAccountRow: Boolean(opts.isAccountRow) };
+      }
+
+      // 1. CRAFTING & RIDING
+      var craftRows = [
+        buildRow("crafting", "Crafting", function (ch) { return evalCrafting(ch.rec, todayKey, ch.hasJewelry, todayStr); }),
+        buildRow("craft_leveled", "Leveled", function (ch) { return evalCraftingLeveled(ch.rec, todayKey, ch.hasJewelry); }, { autoHideIfAllMax: true }),
+        buildRow("trait_research", "Trait Research", function (ch) { return evalTraitResearch(ch.rec, todayKey, ch.hasJewelry, ch.isFirstPrimaryOrAlt); }, { autoHideIfAllMax: true }),
+        buildRow("research_scroll", "Research Scroll", function (ch) { return evalResearchScroll(ch.rec, todayKey, ch.hasJewelry, ch.isFirstPrimaryOrAlt); }, { autoHideIfAllMax: true }),
+        buildRow("riding", "Riding", function (ch) { return evalRiding(ch.rec, todayKey, todayStr); }, { autoHideIfAllMax: true })
+      ].filter(Boolean);
+      if (craftRows.length > 0) { sectionsById._sec_crafting = { id: "_sec_crafting", label: "CRAFTING & RIDING", rows: craftRows }; }
+
+      // 2. DAILY ACTIVITIES
+      var dgRow = buildRow("dragonguard", "Dragonguard", function (ch) {
+        return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, "tasks", null), "dragonguard", null), "dragonguard", todayKey, { title: "Dragonguard Sanctum Dailies", unlockKey: "dragonguard" }, todayStr);
+      });
+      var hideDgChestAllNA = false;
+      if (!showAllRows && !isRowPinned("dragonguard_chest") && dgRow) {
+        var allDgNA = true;
+        for (var ci = 0; ci < chars.length; ci++) {
+          var cc = dgRow.cells[ci];
+          var isNA = cc.bg === PALETTE.NA || cc.text === "N/A";
+          var hasUnlock = getBool(getVal(chars[ci].rec, "unlocks", null), "dragonguardChest", false);
+          if (!isNA || hasUnlock) { allDgNA = false; break; }
+        }
+        hideDgChestAllNA = allDgNA;
+      }
+
+      var dailyRows = [
+        buildRow("shadowy_supplier", "Shadowy Supplier", function (ch) { return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, "tasks", null), "shadowy_supplier", null), "shadowy_supplier", todayKey, { title: "Shadowy Supplier (Remains-Silent)", unlockKey: "shadowySupplier" }, todayStr); }),
+        dgRow,
+        hideDgChestAllNA ? null : buildRow("dragonguard_chest", "Dragonguard Chest", function (ch) { return evalDragonguardChest(ch.rec, ch.acctRec, todayKey, todayStr); }, { autoHideIfAllDone: true }),
+        buildRow("tales_of_tribute", "Tales of Tribute", function (ch) { return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, "tasks", null), "tales_of_tribute", null), "tales_of_tribute", todayKey, { title: "Tales of Tribute Daily", unlockKey: "talesOfTribute", isUnlocked: ch.totUnlocked }, todayStr); }),
+        buildRow("undaunted_maj", "Undaunted: Maj", function (ch) { return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, "tasks", null), "undaunted_maj", null), "undaunted_maj", todayKey, { title: "Undaunted Pledge: Maj al-Ragath", minLevel: 45 }, todayStr); }),
+        buildRow("undaunted_glirion", "Undaunted: Glirion", function (ch) { return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, "tasks", null), "undaunted_glirion", null), "undaunted_glirion", todayKey, { title: "Undaunted Pledge: Glirion", minLevel: 45 }, todayStr); }),
+        buildRow("undaunted_urgarlag", "Undaunted: Urgarlag", function (ch) { return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, "tasks", null), "undaunted_urgarlag", null), "undaunted_urgarlag", todayKey, { title: "Undaunted Pledge: Urgarlag", minLevel: 45 }, todayStr); }),
+        buildRow("infinite_archive", "Infinite Archive", function (ch) { return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, "tasks", null), "infinite_archive", null), "infinite_archive", todayKey, { title: "Infinite Archive Daily" }, todayStr); }),
+        buildRow("random_dungeon", "Random Dungeon", function (ch) { return evalLFG(ch.rec, "dungeon", "random_dungeon", "Random Daily Dungeon", todayKey, todayStr); }),
+        buildRow("battleground", "Battleground", function (ch) { return evalLFG(ch.rec, "bg", "battleground", "Random Daily Battleground", todayKey, todayStr); })
+      ].filter(Boolean);
+      if (dailyRows.length > 0) { sectionsById._sec_daily = { id: "_sec_daily", label: "DAILY ACTIVITIES", rows: dailyRows }; }
+
+      // 3 & 4. DYNAMIC EVENT & ZONE DAILIES
+      [
+        { prefix: "evt_", field: "eventDailies", secId: "_sec_events", secLabel: "EVENT DAILIES", checkSeasonal: true },
+        { prefix: "zone_", field: "zoneDailies", secId: "_sec_zones", secLabel: "ZONE DAILIES", checkSeasonal: false }
+      ].forEach(function (dyn) {
+        var catalog = Object.create(null);
+        chars.forEach(function (ch) {
+          var map = getVal(ch.rec, dyn.field, null);
+          if (!isObj(map)) { return; }
+          ownKeys(map).forEach(function (k) {
+            var rec = map[k];
+            if (!isObj(rec)) { return; }
+            if (!catalog[k]) {
+              catalog[k] = { id: k, label: getStr(rec, "label", k), byChar: Object.create(null), recentlyActive: false };
+            }
+            catalog[k].byChar[ch.charId] = rec;
+            if (dyn.checkSeasonal && !catalog[k].recentlyActive && isEventRecRecentlyActive(rec, todayKey)) {
+              catalog[k].recentlyActive = true;
+            }
+          });
+        });
+        ownKeys(pinnedRows).forEach(function (pk) {
+          if (pinnedRows[pk] === true && pk.indexOf(dyn.prefix) === 0 && !catalog[pk]) {
+            var lbl = getStr(pinnedRowLabels, pk, pk);
+            if (lbl === pk && dyn.checkSeasonal) {
+              for (var ce = 0; ce < CANONICAL_EVENT_ROWS.length; ce++) {
+                if (CANONICAL_EVENT_ROWS[ce].id === pk) { lbl = CANONICAL_EVENT_ROWS[ce].label; break; }
+              }
+            }
+            catalog[pk] = { id: pk, label: lbl, byChar: Object.create(null), recentlyActive: false };
+          }
+        });
+        if (dyn.checkSeasonal) {
+          var catKeys = ownKeys(catalog);
+          var needScan = catKeys.some(function (k) { return isSeasonalHolidayEvent(k) && !catalog[k].recentlyActive; });
+          if (needScan) {
+            ownKeys(srvAccts).forEach(function (oak) {
+              var ochMap = getVal(srvAccts[oak], "characters", null);
+              if (!isObj(ochMap)) { return; }
+              ownKeys(ochMap).forEach(function (ocid) {
+                var omap = getVal(ochMap[ocid], dyn.field, null);
+                if (!isObj(omap)) { return; }
+                catKeys.forEach(function (ck) {
+                  if (!catalog[ck].recentlyActive && isObj(omap[ck]) && isEventRecRecentlyActive(omap[ck], todayKey)) {
+                    catalog[ck].recentlyActive = true;
+                  }
+                });
+              });
+            });
+          }
+        }
+        var visEntries = ownKeys(catalog)
+          .map(function (k) { return catalog[k]; })
+          .filter(function (ent) { return showAllRows || (shouldShowDynamicRow(ent.byChar, chars, todayKey, ent.id) && !isRowHidden(ent.id)); })
+          .sort(function (a, b) {
+            if (a.label !== b.label) { return a.label < b.label ? -1 : 1; }
+            return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+          });
+        var dynRows = visEntries.map(function (ent) {
+          var isAvail = (!dyn.checkSeasonal) || (!isSeasonalHolidayEvent(ent.id)) || ent.recentlyActive;
+          var eOpts = dyn.checkSeasonal ? { title: ent.label, isAvailable: isAvail } : { title: ent.label };
+          return buildRow(ent.id, ent.label, function (ch) {
+            return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, dyn.field, null), ent.id, null), ent.id, todayKey, eOpts, todayStr);
+          });
+        }).filter(Boolean);
+        if (dynRows.length > 0) { sectionsById[dyn.secId] = { id: dyn.secId, label: dyn.secLabel, rows: dynRows }; }
+      });
+
+      // 5. SKILLS & MASTERY
+      var skillRows = [
+        buildRow("char_level", "Character Level", function (ch) { return evalCharacterLevel(ch.rec, todayKey); }, { autoHideIfAllMax: true }),
+        buildRow("companions", "Companions", function (ch) { return evalCompanions(ch.rec, todayKey); }, { autoHideIfAllMax: true }),
+        buildRow("skill_class", "Class Skills", function (ch) { return evalClassSkills(ch.rec, todayKey); }, { autoHideIfAllMax: true }),
+        buildRow("skill_antiquities", "Excavation/Scrying", function (ch) { return evalDualSkillLine(ch.rec, "excavation", "E", "scrying", "S", "skill_antiquities", "Excavation / Scrying", todayKey); }, { autoHideIfAllMax: true }),
+        buildRow("skill_legerdemain", "Legerdemain", function (ch) { return evalLegerdemain(ch.rec, todayKey, todayStr); }, { autoHideIfAllMax: true }),
+        buildRow("skill_db", "Dark Brotherhood", function (ch) { return evalSkillWithOptionalDaily(ch.rec, "dark_brotherhood", "db_daily", "skill_db", "Dark Brotherhood", todayKey, todayStr); }, { autoHideIfAllMax: true }),
+        buildRow("skill_ava", "Alliance War", function (ch) { return evalDualSkillLine(ch.rec, "assault", "A", "support", "S", "skill_ava", "Alliance War (Assault / Support)", todayKey); }, { autoHideIfAllMax: true }),
+        buildRow("skill_fighters", "Fighters", function (ch) { return evalSkillWithOptionalDaily(ch.rec, "fighters", "fighters_daily", "skill_fighters", "Fighters Guild", todayKey, todayStr); }, { autoHideIfAllMax: true }),
+        buildRow("skill_mages", "Mages", function (ch) { return evalSkillWithOptionalDaily(ch.rec, "mages", "mages_daily", "skill_mages", "Mages Guild", todayKey, todayStr); }, { autoHideIfAllMax: true }),
+        buildRow("skill_psijic", "Psijic", function (ch) { return evalSkillWithOptionalDaily(ch.rec, "psijic", "", "skill_psijic", "Psijic Order", todayKey, todayStr); }, { autoHideIfAllMax: true }),
+        buildRow("skill_thieves", "Thieves", function (ch) { return evalSkillWithOptionalDaily(ch.rec, "thieves", "thieves_daily", "skill_thieves", "Thieves Guild", todayKey, todayStr); }, { autoHideIfAllMax: true }),
+        buildRow("skill_undaunted_delve", "Undaunted (Delve)", function (ch) { return evalSkillWithOptionalDaily(ch.rec, "undaunted", "undaunted_delve", "skill_undaunted_delve", "Undaunted (Bolgrul Delve)", todayKey, todayStr); }, { autoHideIfAllMax: true })
+      ].filter(Boolean);
+      if (skillRows.length > 0) { sectionsById._sec_skills = { id: "_sec_skills", label: "SKILLS & MASTERY", rows: skillRows }; }
+
+      // 6. ACCOUNT SECTION
+      function acctOrBlank(ch, idx, fn) {
+        if (!tab.isVanity && idx > 0) { var b = newCell(); b.isBlank = true; return b; }
+        return fn(ch.acctRec);
+      }
+      var acctRows = [
+        buildRow("acct_daily_login", "Daily Login", function (ch, idx) { return acctOrBlank(ch, idx, function (a) { return evalAccountLogin(a, todayKey, todayStr); }); }, { isAccountRow: true }),
+        buildRow("acct_clear_email", "Clear Email", function (ch, idx) { return acctOrBlank(ch, idx, function (a) { return evalAccountMail(a); }); }, { isAccountRow: true }),
+        buildRow("acct_companion_buffs", "Comp Buffs", function (ch, idx) { return acctOrBlank(ch, idx, function (a) { return evalAccountCompanionBuffs(a); }); }, { isAccountRow: true }),
+        buildRow("acct_set_stations", "Set Stations", function (ch, idx) { return acctOrBlank(ch, idx, function (a) { return evalAccountSetStations(a); }); }, { isAccountRow: true })
+      ].filter(Boolean);
+      if (acctRows.length > 0) { sectionsById._sec_account = { id: "_sec_account", label: "ACCOUNT", rows: acctRows }; }
+
+      var orderedSections = [];
+      var todoRows = [];
+      secOrder.forEach(function (sid) {
+        var sec = sectionsById[sid];
+        if (!sec) { return; }
+        orderedSections.push(sec);
+        if (sid !== "_sec_account") {
+          sec.rows.forEach(function (row) {
+            if (isTodoRowHidden(row.id)) { return; }
+            if (row.cells.some(function (c) { return c.isReadyTurnIn || c.isDoThisActive; })) {
+              todoRows.push(row);
+            }
+          });
+        }
+      });
+
+      evaluatedTabs.push({
+        id: tab.id,
+        label: tab.label,
+        server: server,
+        tier: tab.tier,
+        isVanity: tab.isVanity,
+        chars: chars,
+        sections: orderedSections,
+        todoRows: todoRows
+      });
+    });
+
+    return { tabs: evaluatedTabs, alerts: alerts };
+  }
+
+  // ---------------------------------------------------------------------------
+  // HTML Renderer
+  // ---------------------------------------------------------------------------
+
+  function renderCellHtml(cell, muted) {
+    if (cell.isBlank) { return '<td class="cell blank"></td>'; }
+    var tipAttr = cell.tooltip ? (' title="' + escapeHtml(cell.tooltip) + '"') : "";
+    var mutedCls = muted ? " muted" : "";
+    if (cell.segments && cell.segments.length > 0) {
+      var ringCls = (!muted && cell.isDoThisActive) ? " do-this-ring" : "";
+      var segsHtml = cell.segments.map(function (seg) {
+        return '<span class="seg" style="background:' + seg.bg + ';color:' + seg.fg + ';">' + escapeHtml(seg.text) + "</span>";
+      }).join("");
+      return '<td class="cell seg-cell' + ringCls + mutedCls + '" style="background:' + cell.bg + ';"' + tipAttr + '><div class="seg-wrap">' + segsHtml + "</div></td>";
+    }
+    return '<td class="cell' + mutedCls + '" style="background:' + cell.bg + ';color:' + cell.fg + ';"' + tipAttr + ">" + escapeHtml(cell.text) + "</td>";
+  }
+
+  function renderTableHtml(chars, rows, isVanity, todoHighlightOnly) {
+    var html = ['<div class="table-wrap"><table class="dt-table"><thead><tr><th class="row-hdr">Activity</th>'];
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (isVanity) {
+        html.push('<th class="col-hdr">' + escapeHtml(ch.name) + '<div class="sub-acct">' + escapeHtml(ch.acctDisp.replace(/^@/, "")) + "</div></th>");
+      } else {
+        html.push('<th class="col-hdr">' + escapeHtml(ch.name) + "</th>");
+      }
+    }
+    html.push("</tr></thead><tbody>");
+    for (var r = 0; r < rows.length; r++) {
+      var row = rows[r];
+      html.push('<tr><td class="row-lbl">' + escapeHtml(row.label) + "</td>");
+      for (var c = 0; c < row.cells.length; c++) {
+        var cell = row.cells[c];
+        var isMuted = todoHighlightOnly && !cell.isReadyTurnIn && !cell.isDoThisActive;
+        html.push(renderCellHtml(cell, isMuted));
+      }
+      html.push("</tr>");
+    }
+    html.push("</tbody></table></div>");
+    return html.join("");
+  }
+
+  // ---------------------------------------------------------------------------
+  // UI State, File Picker, Drag-and-Drop, and Live Clock
+  // ---------------------------------------------------------------------------
+
+  var currentRoot = null;
+  var currentFileHandle = null;
+  var currentFileName = "";
+  var currentFileMtime = null;
+  var activeTabId = "overview";
+
+  var elDropzone = document.getElementById("dropzone");
+  var elDashboard = document.getElementById("dashboard");
+  var elError = document.getElementById("error-box");
+  var elBtnOpen = document.getElementById("btn-open");
+  var elBtnReload = document.getElementById("btn-reload");
+  var elFileInput = document.getElementById("file-input");
+  var elMetaFile = document.getElementById("meta-file");
+  var elMetaFilename = document.getElementById("meta-filename");
+  var elMetaMtime = document.getElementById("meta-mtime");
+  var elMetaEval = document.getElementById("meta-eval");
+  var elMetaEvaltime = document.getElementById("meta-evaltime");
+
+  function showError(msg) {
+    elError.textContent = msg;
+    elError.style.display = "block";
+  }
+  function clearError() {
+    elError.textContent = "";
+    elError.style.display = "none";
+  }
+
+  function updateResetCountdowns() {
+    var nowSec = Math.floor(Date.now() / 1000);
+    var naEl = document.getElementById("na-cd");
+    var euEl = document.getElementById("eu-cd");
+    if (naEl) { naEl.textContent = formatDetailedCountdown(getSecondsUntilNextReset("NA", nowSec)); }
+    if (euEl) { euEl.textContent = formatDetailedCountdown(getSecondsUntilNextReset("EU", nowSec)); }
+  }
+
+  function selectTab(tabKey) {
+    activeTabId = tabKey;
+    var btns = elDashboard.querySelectorAll(".tab-btn");
+    var panes = elDashboard.querySelectorAll(".tab-pane");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-tab") === tabKey);
+    }
+    for (var j = 0; j < panes.length; j++) {
+      panes[j].classList.toggle("active", panes[j].id === "pane-" + tabKey);
+    }
+  }
+
+  function renderCurrentData() {
+    if (!currentRoot) { return; }
+    var nowSec = Math.floor(Date.now() / 1000);
+    var res = evaluateDashboard(currentRoot, nowSec);
+    var tabs = res.tabs;
+    var alerts = res.alerts;
+    var totalTodo = 0;
+    for (var i = 0; i < tabs.length; i++) { totalTodo += tabs[i].todoRows.length; }
+
+    var out = [];
+    out.push('<div class="alerts-bar"><span class="alerts-title">Alerts</span>');
+    if (alerts.length === 0) {
+      out.push('<span class="alert-ok">No account mail or login alerts.</span>');
+    } else {
+      for (var a = 0; a < alerts.length; a++) {
+        var al = alerts[a];
+        var cls = al.kind === "crit" ? "alert-crit" : (al.kind === "warn" ? "alert-warn" : "alert-login");
+        out.push('<span class="alert-pill ' + cls + '">' + escapeHtml(al.text) + "</span>");
+      }
+    }
+    out.push("</div>");
+
+    out.push('<div class="tabs">');
+    var todoBadgeCls = totalTodo > 0 ? "badge" : "badge badge-zero";
+    out.push('<button type="button" class="tab-btn" data-tab="overview">All Accounts TO DO<span class="' + todoBadgeCls + '">' + totalTodo + "</span></button>");
+    for (var t = 0; t < tabs.length; t++) {
+      var cnt = tabs[t].todoRows.length;
+      var bHtml = cnt > 0 ? ('<span class="badge">' + cnt + "</span>") : "";
+      out.push('<button type="button" class="tab-btn" data-tab="tab-' + t + '">' + escapeHtml(tabs[t].label) + bHtml + "</button>");
+    }
+    out.push("</div>");
+
+    out.push('<div class="tab-pane" id="pane-overview">');
+    var cleanTabs = [];
+    var anyTodo = false;
+    for (var o = 0; o < tabs.length; o++) {
+      var et = tabs[o];
+      if (et.todoRows.length > 0) {
+        anyTodo = true;
+        out.push('<div class="card"><div class="card-hdr"><span>' + escapeHtml(et.label) + " — TO DO (" + et.todoRows.length + ')</span><button type="button" data-jump="tab-' + o + '">Open Full Tab</button></div>');
+        out.push(renderTableHtml(et.chars, et.todoRows, et.isVanity, true));
+        out.push("</div>");
+      } else {
+        cleanTabs.push(et.label);
+      }
+    }
+    if (!anyTodo) {
+      out.push('<div class="card"><div class="empty-note">All clear — no active TURN IN quests or DO THIS flags across any account! Switch to an account tab above to inspect full daily grids.</div></div>');
+    }
+    if (cleanTabs.length > 0) {
+      out.push('<div class="card"><div class="clean-accts"><strong>No active TO DO items:</strong> ' + escapeHtml(cleanTabs.join(", ")) + "</div></div>");
+    }
+    out.push("</div>");
+
+    for (var p = 0; p < tabs.length; p++) {
+      var tab = tabs[p];
+      out.push('<div class="tab-pane" id="pane-tab-' + p + '">');
+      if (tab.todoRows.length > 0) {
+        out.push('<details class="sec todo-sec" open><summary>TO DO (' + tab.todoRows.length + ")</summary>");
+        out.push(renderTableHtml(tab.chars, tab.todoRows, tab.isVanity, true));
+        out.push("</details>");
+      }
+      for (var s = 0; s < tab.sections.length; s++) {
+        var sec = tab.sections[s];
+        out.push('<details class="sec" open><summary>' + escapeHtml(sec.label) + " (" + sec.rows.length + ")</summary>");
+        out.push(renderTableHtml(tab.chars, sec.rows, tab.isVanity, false));
+        out.push("</details>");
+      }
+      out.push("</div>");
+    }
+
+    elDashboard.innerHTML = out.join("");
+    elDashboard.classList.remove("hidden");
+
+    var btns = elDashboard.querySelectorAll(".tab-btn");
+    for (var bi = 0; bi < btns.length; bi++) {
+      btns[bi].addEventListener("click", function () { selectTab(this.getAttribute("data-tab")); });
+    }
+    var jumps = elDashboard.querySelectorAll("[data-jump]");
+    for (var ji = 0; ji < jumps.length; ji++) {
+      jumps[ji].addEventListener("click", function () { selectTab(this.getAttribute("data-jump")); });
+    }
+
+    var targetValid = (activeTabId === "overview") || Boolean(document.getElementById("pane-" + activeTabId));
+    selectTab(targetValid ? activeTabId : "overview");
+
+    elMetaFile.classList.remove("hidden");
+    elMetaFilename.textContent = currentFileName;
+    elMetaMtime.textContent = currentFileMtime ? new Date(currentFileMtime).toLocaleString() : "";
+    elMetaEval.classList.remove("hidden");
+    elMetaEvaltime.textContent = new Date().toLocaleTimeString();
+
+    elDropzone.classList.add("compact");
+    elDropzone.innerHTML = '<span style="color:#9aa0ae;font-size:12px;">Drop a fresh <code>DailyTracker.lua</code> here anytime to update.</span>' +
+      '<span style="color:#9aa0ae;font-size:11.5px;">' + (currentFileHandle ? "1-click Reload File is active." : "Use Open DailyTracker.lua in Chrome/Edge for 1-click Reload.") + "</span>";
+  }
+
+  function loadFileObject(file, handle) {
+    clearError();
+    if (!file) { return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = parseLuaSavedVariables(String(reader.result || ""), "DailyTrackerData");
+        currentRoot = parsed;
+        currentFileHandle = handle || null;
+        currentFileName = file.name || "DailyTracker.lua";
+        currentFileMtime = file.lastModified || null;
+        elBtnReload.disabled = false;
+        elBtnReload.textContent = currentFileHandle ? "Reload File" : "Refresh Clock";
+        renderCurrentData();
+      } catch (err) {
+        showError("Failed to parse DailyTracker.lua: " + (err && err.message ? err.message : String(err)));
+      }
+    };
+    reader.onerror = function () {
+      showError("Could not read file: " + (reader.error ? reader.error.message : "unknown read error"));
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  elBtnOpen.addEventListener("click", function () {
+    if (typeof window.showOpenFilePicker === "function") {
+      window.showOpenFilePicker({
+        multiple: false,
+        types: [{ description: "ESO SavedVariables (DailyTracker.lua)", accept: { "text/plain": [".lua", ".txt"] } }]
+      }).then(function (handles) {
+        if (!handles || !handles.length) { return; }
+        var handle = handles[0];
+        return handle.getFile().then(function (file) { loadFileObject(file, handle); });
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") { return; }
+        elFileInput.click();
+      });
+    } else {
+      elFileInput.click();
+    }
+  });
+
+  elFileInput.addEventListener("change", function () {
+    if (elFileInput.files && elFileInput.files.length > 0) {
+      loadFileObject(elFileInput.files[0], null);
+      elFileInput.value = "";
+    }
+  });
+
+  elBtnReload.addEventListener("click", function () {
+    if (currentFileHandle && typeof currentFileHandle.getFile === "function") {
+      currentFileHandle.getFile().then(function (file) {
+        loadFileObject(file, currentFileHandle);
+      }).catch(function (err) {
+        showError("Could not reload file: " + (err && err.message ? err.message : String(err)));
+      });
+    } else if (currentRoot) {
+      renderCurrentData();
+    }
+  });
+
+  function onDragOver(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    elDropzone.classList.add("dragover");
+  }
+  function onDragLeave(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    elDropzone.classList.remove("dragover");
+  }
+  function onDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    elDropzone.classList.remove("dragover");
+    var dt = e.dataTransfer;
+    if (!dt) { return; }
+    if (dt.items && dt.items.length > 0 && typeof dt.items[0].getAsFileSystemHandle === "function") {
+      dt.items[0].getAsFileSystemHandle().then(function (handle) {
+        if (handle && handle.kind === "file") {
+          return handle.getFile().then(function (file) { loadFileObject(file, handle); });
+        }
+        if (dt.files && dt.files.length > 0) { loadFileObject(dt.files[0], null); }
+      }).catch(function () {
+        if (dt.files && dt.files.length > 0) { loadFileObject(dt.files[0], null); }
+      });
+    } else if (dt.files && dt.files.length > 0) {
+      loadFileObject(dt.files[0], null);
+    }
+  }
+
+  document.addEventListener("dragover", onDragOver);
+  document.addEventListener("dragleave", onDragLeave);
+  document.addEventListener("drop", onDrop);
+
+  updateResetCountdowns();
+  setInterval(function () {
+    updateResetCountdowns();
+    if (currentRoot) { renderCurrentData(); }
+  }, 60000);
+})();
+</script>
+</body>
+</html>

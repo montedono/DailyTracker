@@ -39,6 +39,7 @@ All subcommands work with both [B]/dt[/B] (if unclaimed) and [B]/dailytracker[/B
 [/LIST]
 [B]PC Keybind:[/B] [I]Controls -> Keybindings -> General -> DailyTracker -> Toggle DailyTracker[/I]
 [B]Gamepad / Console Menu:[/B] [I]Main Menu -> Journal -> DailyTracker[/I]
+[B]Offline Browser Viewer:[/B] [URL="https://github.com/montedono/DailyTracker/blob/main/DailyTracker_Viewer.html"]DailyTracker_Viewer.html (GitHub)[/URL] — optional 100% client-side single-file browser viewer (not bundled in the ESOUI zip); drag-and-drop your [I]SavedVariables\DailyTracker.lua[/I] to inspect your TO DO list, trait research timers, and mail/login alerts before launching ESO.
 
 [SIZE=4][B][COLOR="#88CCFF"]Reference Guides[/COLOR][/B][/SIZE]
 
