@@ -1,7 +1,7 @@
 [SIZE=5][B][COLOR="#E8D49E"]DailyTracker[/COLOR][/B][/SIZE]
 [I]Low-overhead multi-account & multi-server daily, crafting, trait research, transmute, event, zone, skill-line, set station, stickerbook, and mail-expiration tracker for ESO (PC Keyboard, PC Gamepad & Console PS5 / Xbox).[/I]
 
-[B]Author:[/B] @Montedono  |  [B]Version:[/B] 1.1.0  |  [B]API Version:[/B] 101051 / 101052
+[B]Author:[/B] @Montedono  |  [B]Version:[/B] 1.1.1  |  [B]API Version:[/B] 101051 / 101052
 
 [SIZE=4][B][COLOR="#88CCFF"]Overview[/COLOR][/B][/SIZE]
 [B]DailyTracker[/B] gives you a clean, spreadsheet-style dashboard across [B]all accounts and characters[/B] — spanning [B]NA, EU, and PTS[/B] with accurate per-server UTC daily resets, shipped with a unified [I]DailyTracker.addon[/I] manifest for [B]PC Keyboard, PC Gamepad, and Console (PS5 / Xbox)[/B]. It is engineered for near-zero overhead with no continuous [I]OnUpdate[/I] polling loops, no idle work while closed, and zone-scoped listeners for Dragonguard Sanctum and your Primary Home.
