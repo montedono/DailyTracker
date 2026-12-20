@@ -1,0 +1,29 @@
+[B]v1.1.2[/B]
+[LIST]
+[*][B]ESOUI Best Practices & API Cleanup:[/B] Removed unnecessary [I]or[/I] fallbacks on documented ESO API calls across 9 Lua files, removed unnecessary [I]pcall[/I] around [I]GetCVar("Language.2")[/I], and added a [I]REGISTER_FILTER_ADDON_NAME[/I] C++ event filter on [I]EVENT_ADD_ON_LOADED[/I].
+[*][B]Documentation:[/B] Placed AI-assisted development disclosure at the top of the ESOUI description per ESOUI upload guidelines.
+[/LIST]
+
+[B]v1.1.1[/B]
+[LIST]
+[*][B]Manifest Fix:[/B] Removed unsupported [I]>=[/I] version constraints from [I]OptionalDependsOn[/I] in [I]DailyTracker.addon[/I].
+[*][B]ESO API Cleanup:[/B] Removed dead [I]REGISTER_FILTER_CURRENCY_TYPE[/I] and [I]SPECIALIZED_ITEMTYPE_TROPHY_RESEARCH_SCROLL[/I] branches and corrected [I]COLLECTIBLE_CATEGORY_TYPE_ABILITY_FX_OVERRIDE[/I].
+[*][B]Documentation:[/B] Added optional library credits and AI-assisted development disclosure.
+[/LIST]
+
+[B]v1.1.0[/B]
+[LIST]
+[*][B]Individual New Life Festival Tracking:[/B] Added separate tracking rows for all 17 individual New Life daily quests from [B]Breda[/B] (9 quests) and [B]Anicus Novius[/B] (8 quests), using locale-independent quest IDs with automatic surfacing of all active festival quests while New Life is live.
+[*][B]Seasonal Event Availability:[/B] Seasonal holiday events now require live pickup or completion on the server to be marked available (showing [I]N/A[/I] off-season) and share availability across multi-quest festival families.
+[*][B]Ready-to-Turn-In Detection:[/B] Improved detection of "Return to NPC" turn-in steps for Undaunted pledges and dailies.
+[*][B]Optional Research Traits & ENOUGH State:[/B] Added configurable optional crafting/jewelry research traits (including default optional jewelry traits), an [B]ENOUGH[/B] state, and column-aware defaults.
+[*][B]Stickerbook Fix:[/B] Forgotten LibMultiAccountSets (LMAS) accounts now stay hidden on the Stickerbook tab instead of unhiding.
+[*][B]Offline Viewers:[/B] Added standalone browser viewer ([I]DailyTracker_Viewer.html[/I]) and PowerShell HTML dashboard ([I]Show-DailyTrackerTodo.ps1[/I]) on GitHub.
+[/LIST]
+
+[B]v1.0.0[/B]
+[LIST]
+[*][B]Initial Release:[/B] Multi-account, multi-server (NA / EU / PTS) daily activity tracker with compact grid UI, TO DO rollup tab, full Keyboard & Gamepad UI support, and zero hard dependencies.
+[*][B]Daily & Crafting Tracking:[/B] Tracks crafting writs (with banked/pre-crafted writ support), trait research, hirelings, riding training, Undaunted pledges, Infinite Archive, Dragonguard Sanctum & Chest, Shadowy Supplier, Tales of Tribute, Random Dungeon / Battleground, Event Dailies, Zone Dailies, Skills & Mastery, Daily Login, and Mail expiration alerts.
+[*][B]Stickerbook & Set Stations Views:[/B] Built-in Stickerbook completion matrix (via optional LibMultiAccountSets) and Grand Master Crafting Station tracker.
+[/LIST]

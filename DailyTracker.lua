@@ -13,7 +13,7 @@ local DT = DailyTracker
 
 DT.name = "DailyTracker"
 DT.displayName = "DailyTracker"
-DT.version = "1.1.1"
+DT.version = "1.1.2"
 
 -- Keybind label
 ZO_CreateStringId("SI_BINDING_NAME_DAILYTRACKER_TOGGLE", "Toggle DailyTracker")
