@@ -166,7 +166,7 @@ local function EnsureKeepsakeCache()
         end
     end
 
-    local numTop = GetNumCollectibleCategories() or 0
+    local numTop = GetNumCollectibleCategories()
     for topIdx = 1, numTop do
         if resolvedCount >= totalCompanions then break end
         local _, numSub, numTopCollectibles = GetCollectibleCategoryInfo(topIdx)
@@ -323,7 +323,7 @@ end
 local function OnChatterBegin(eventCode, optionCount)
     CleanupRemainsSilentChatter()
 
-    local interactName = zo_strformat("<<1>>", GetUnitName("interact") or "")
+    local interactName = zo_strformat("<<1>>", GetUnitName("interact"))
     I.lastInteractName = interactName
 
     if IsRemainsSilentName(interactName) then
@@ -609,8 +609,11 @@ end
 
 function Trackers.UpdateDragonguardZoneListener()
     local zIdx = GetUnitZoneIndex and GetUnitZoneIndex("player")
-    local zoneId = (zIdx and GetZoneId) and GetZoneId(zIdx) or 0
-    local zoneName = SafeLower(GetPlayerActiveZoneName and GetPlayerActiveZoneName() or "")
+    local zoneId = 0
+    if zIdx then
+        zoneId = GetZoneId(zIdx)
+    end
+    local zoneName = SafeLower(GetPlayerActiveZoneName())
     local inSanctum = (zoneId == DRAGONGUARD_SANCTUM_ZONE_ID)
         or (zoneName:find("dragonguard sanctum", 1, true) ~= nil)
         or (zoneName:find("tideholm", 1, true) ~= nil)

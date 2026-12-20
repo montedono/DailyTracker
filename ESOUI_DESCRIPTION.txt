@@ -2,6 +2,7 @@
 [I]Low-overhead multi-account & multi-server daily, crafting, trait research, transmute, event, zone, skill-line, set station, stickerbook, and mail-expiration tracker for ESO (PC Keyboard, PC Gamepad & Console PS5 / Xbox).[/I]
 
 [B]Author:[/B] @Montedono  |  [B]Version:[/B] 1.1.1  |  [B]API Version:[/B] 101051 / 101052
+[B]AI Disclosure:[/B] Portions of this addon's code, documentation, and offline viewer scripts were created with the assistance of AI coding tools and reviewed and tested in-game by the author.
 
 [SIZE=4][B][COLOR="#88CCFF"]Overview[/COLOR][/B][/SIZE]
 [B]DailyTracker[/B] gives you a clean, spreadsheet-style dashboard across [B]all accounts and characters[/B] — spanning [B]NA, EU, and PTS[/B] with accurate per-server UTC daily resets, shipped with a unified [I]DailyTracker.addon[/I] manifest for [B]PC Keyboard, PC Gamepad, and Console (PS5 / Xbox)[/B]. It is engineered for near-zero overhead with no continuous [I]OnUpdate[/I] polling loops, no idle work while closed, and zone-scoped listeners for Dragonguard Sanctum and your Primary Home.
@@ -92,9 +93,8 @@ Open via the header gear icon, [B]/dt settings[/B], Gamepad [I]Actions -> Settin
 [/LIST]
 [/SPOILER]
 
-[SIZE=3][B]Credits & AI Disclosure[/B][/SIZE]
+[SIZE=3][B]Credits[/B][/SIZE]
 [LIST]
-[*][B]AI-Assisted Development:[/B] Portions of this addon's code, documentation, and offline viewer scripts were written with the assistance of AI coding tools and reviewed/tested in-game by the author.
 [*][B]Optional Library Credits:[/B] Thanks to the ESOUI community authors of [I]LibAddonMenu-2.0[/I], [I]LibHarvensAddonSettings[/I], [I]LibServerResetTime[/I], [I]LibExtendedJournal[/I], [I]LibQuestData[/I], and [I]LibMultiAccountSets[/I] for their optional integrations.
 [/LIST]
 

@@ -433,11 +433,9 @@ local function GetLqdClientLang()
             return lqd.client_lang
         end
     end
-    if GetCVar then
-        local ok, lang = pcall(GetCVar, "Language.2")
-        if ok and type(lang) == "string" and lang ~= "" then
-            return lang
-        end
+    local lang = GetCVar("Language.2")
+    if type(lang) == "string" and lang ~= "" then
+        return lang
     end
     return "en"
 end

@@ -199,7 +199,7 @@ local function SnapshotRiding(charRec, todayKey, now)
 
     r.maxed = (r.capacity >= r.maxCapacity) and (r.stamina >= r.maxStamina) and (r.speed >= r.maxSpeed)
 
-    local remainingMs = GetTimeUntilCanBeTrained and GetTimeUntilCanBeTrained() or 0
+    local remainingMs = GetTimeUntilCanBeTrained()
     local remainingSecs = remainingMs / 1000
     if remainingSecs > 1 then
         r.trainedDay = todayKey
@@ -222,7 +222,7 @@ local function SnapshotLFG(charRec, todayKey)
 
     -- Random Dungeon daily transmute bonus cooldown
     if LFG_COOLDOWN_DUNGEON_REWARD_GRANTED then
-        local dungeonCooldown = GetLFGCooldownTimeRemainingSeconds(LFG_COOLDOWN_DUNGEON_REWARD_GRANTED) or 0
+        local dungeonCooldown = GetLFGCooldownTimeRemainingSeconds(LFG_COOLDOWN_DUNGEON_REWARD_GRANTED)
         if dungeonCooldown > 0 then
             lfg.dungeonDoneDay = todayKey
         elseif lfg.dungeonDoneDay and lfg.dungeonDoneDay >= todayKey then
@@ -232,7 +232,7 @@ local function SnapshotLFG(charRec, todayKey)
 
     -- Random Battleground daily transmute bonus cooldown (bracket-agnostic across Low/Non-CP/CP)
     if LFG_COOLDOWN_BATTLEGROUND_REWARD_GRANTED then
-        local bgCooldown = GetLFGCooldownTimeRemainingSeconds(LFG_COOLDOWN_BATTLEGROUND_REWARD_GRANTED) or 0
+        local bgCooldown = GetLFGCooldownTimeRemainingSeconds(LFG_COOLDOWN_BATTLEGROUND_REWARD_GRANTED)
         if bgCooldown > 0 then
             lfg.bgDoneDay = todayKey
         elseif lfg.bgDoneDay and lfg.bgDoneDay >= todayKey then
@@ -345,7 +345,7 @@ function Trackers.SnapshotAll(reason)
     charRec.className = zo_strformat("<<1>>", GetUnitClass("player"))
     charRec.alliance = GetUnitAlliance("player")
     charRec.level = GetUnitLevel("player")
-    charRec.cp = GetPlayerChampionPointsEarned and GetPlayerChampionPointsEarned() or 0
+    charRec.cp = GetPlayerChampionPointsEarned()
     charRec.lastSeen = now
 
     -- Heavy static progression snapshot: always runs on login/logout/manual/reset/first-run;

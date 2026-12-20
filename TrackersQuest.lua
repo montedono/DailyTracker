@@ -590,7 +590,7 @@ local function IsJournalQuestReadyToTurnIn(jIdx, questType)
         return true
     end
 
-    local qType = questType or (GetJournalQuestType and GetJournalQuestType(jIdx)) or 0
+    local qType = questType or GetJournalQuestType(jIdx)
     if GetJournalQuestConditionInfo then
         local numCond = (GetJournalQuestNumConditions and GetJournalQuestNumConditions(jIdx, mainStep)) or 0
         if numCond > 0 then
@@ -654,14 +654,17 @@ local function IsJournalQuestReadyToTurnIn(jIdx, questType)
 end
 
 local function ReadJournalQuestDescriptor(jIdx, npcName)
-    local questName = GetJournalQuestName(jIdx) or ""
-    local questType = GetJournalQuestType(jIdx) or 0
-    local repeatType = GetJournalQuestRepeatType(jIdx) or 0
+    local questName = GetJournalQuestName(jIdx)
+    local questType = GetJournalQuestType(jIdx)
+    local repeatType = GetJournalQuestRepeatType(jIdx)
     -- Strictly repeatable quests only (excludes both QUEST_REPEAT_NOT_REPEATABLE [0]
     -- and once-per-event holiday intros QUEST_REPEAT_EVENT_RESET [3])
     local isRepeatable = (repeatType == QUEST_REPEAT_DAILY or repeatType == QUEST_REPEAT_REPEATABLE)
     local zoneName, _, zoneIndex = GetJournalQuestLocationInfo(jIdx)
-    local zoneId = (zoneIndex and GetZoneId) and GetZoneId(zoneIndex) or 0
+    local zoneId = 0
+    if zoneIndex then
+        zoneId = GetZoneId(zoneIndex)
+    end
     local questId = (GetJournalQuestId and GetJournalQuestId(jIdx)) or 0
     -- 11th return of GetJournalQuestInfo is zoneDisplayType (ZONE_DISPLAY_TYPE_DUNGEON, etc.)
     local instanceType = GetJournalQuestInfo and select(11, GetJournalQuestInfo(jIdx)) or nil
@@ -779,7 +782,7 @@ local function SnapshotActiveJournal(charRec, todayKey, now)
     local maxSlots = MAX_JOURNAL_QUESTS or 25
     for jIdx = 1, maxSlots do
         if IsValidQuestIndex(jIdx) then
-            local peekName = GetJournalQuestName(jIdx) or ""
+            local peekName = GetJournalQuestName(jIdx)
             local peekId = (GetJournalQuestId and GetJournalQuestId(jIdx)) or 0
             local preservedNpc = GetSavedActiveQuestNpc(charRec, peekId, peekName)
             if preservedNpc == "" then
@@ -875,14 +878,14 @@ local function OnQuestAdded(eventCode, journalIndex, questName, objectiveName)
     -- Keep I.lastInteractName alive until OnChatterEnd so multi-quest NPCs/boards retain attribution,
     -- and only attach it while actively in an NPC/quest interaction (prevents attributing shared quests).
     local npcName = ""
-    local interactType = GetInteractionType and GetInteractionType() or nil
+    local interactType = GetInteractionType()
     local inNpcInteraction = (interactType == nil)
         or (interactType == INTERACTION_CONVERSATION)
         or (interactType == INTERACTION_QUEST)
     if inNpcInteraction then
         npcName = I.lastInteractName or ""
         if npcName == "" and GetUnitName then
-            npcName = zo_strformat("<<1>>", GetUnitName("interact") or "")
+            npcName = zo_strformat("<<1>>", GetUnitName("interact"))
         end
     end
 
@@ -1007,9 +1010,12 @@ local function OnQuestRemoved(eventCode, isCompleted, journalIndex, questName, z
                 end
                 local cZoneName = ""
                 if GetCompletedQuestLocationInfo then
-                    cZoneName = GetCompletedQuestLocationInfo(resolvedQuestId) or ""
+                    cZoneName = GetCompletedQuestLocationInfo(resolvedQuestId)
                 end
-                local zId = (zoneIndex and GetZoneId) and GetZoneId(zoneIndex) or 0
+                local zId = 0
+                if zoneIndex then
+                    zId = GetZoneId(zoneIndex)
+                end
                 local resolvedName = (cName and cName ~= "") and cName or (questName or "")
                 classified = DT.QuestCatalog.ClassifyQuest({
                     questName = resolvedName,

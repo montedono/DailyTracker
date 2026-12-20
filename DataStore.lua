@@ -887,7 +887,7 @@ function DataStore.PruneDeletedCharacters(server, accountName)
     if DataStore.NormalizeAccountName(accountName) ~= GetCurrentAccountKey() then return end
     if not GetNumCharacters or not GetCharacterInfo then return end
 
-    local numChars = GetNumCharacters() or 0
+    local numChars = GetNumCharacters()
     if numChars <= 0 then return end
 
     local acct = DataStore.GetAccountRecord(server, accountName, false)

@@ -202,7 +202,7 @@ function DataStore.ResetCharacterOrder(server, accountName)
         and (DataStore.NormalizeAccountName(accountName) == GetCurrentAccountKey())
 
     if isCurrentAcct and GetNumCharacters and GetCharacterInfo then
-        local numChars = GetNumCharacters() or 0
+        local numChars = GetNumCharacters()
         if numChars > 0 then
             local ids = {}
             for i = 1, numChars do

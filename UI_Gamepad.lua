@@ -1432,8 +1432,8 @@ function directionalInputObj:UpdateDirectionalInput()
         x = DIRECTIONAL_INPUT:GetX(ZO_DI_LEFT_STICK) or 0
         y = DIRECTIONAL_INPUT:GetY(ZO_DI_LEFT_STICK) or 0
     elseif GetGamepadLeftStickX and GetGamepadLeftStickY then
-        x = GetGamepadLeftStickX() or 0
-        y = GetGamepadLeftStickY() or 0
+        x = GetGamepadLeftStickX()
+        y = GetGamepadLeftStickY()
     end
 
     local dirX = 0
@@ -1459,7 +1459,7 @@ function directionalInputObj:UpdateDirectionalInput()
         return
     end
 
-    local nowSec = GetFrameTimeSeconds and GetFrameTimeSeconds() or (GetGameTimeMilliseconds() / 1000)
+    local nowSec = GetFrameTimeSeconds()
     if dirX ~= lastInputDirX or dirY ~= lastInputDirY then
         lastInputDirX = dirX
         lastInputDirY = dirY
@@ -1565,7 +1565,7 @@ keybindStripDescriptor = {
         end,
     },
     {
-        name = SI_GAMEPAD_BACK_OPTION and GetString(SI_GAMEPAD_BACK_OPTION) or "Close",
+        name = GetString(SI_GAMEPAD_BACK_OPTION),
         keybind = "UI_SHORTCUT_NEGATIVE",
         callback = function()
             UI.GamepadHide()
