@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Offline HTML TO DO & Dashboard viewer for DailyTracker SavedVariables.
 .DESCRIPTION
@@ -449,6 +449,23 @@ $script:SeasonalHolidayEvents = @{
     evt_witches_hollowjack = $true
     evt_old_life           = $true
     evt_new_life           = $true
+    evt_nl_castle_charm    = $true
+    evt_nl_fish_boon       = $true
+    evt_nl_five_clawed     = $true
+    evt_nl_lava_foot       = $true
+    evt_nl_mud_ball        = $true
+    evt_nl_signal_fire     = $true
+    evt_nl_snow_bear       = $true
+    evt_nl_stonetooth      = $true
+    evt_nl_war_orphan      = $true
+    evt_nl_betnikh         = $true
+    evt_nl_cold_war        = $true
+    evt_nl_desert_sea      = $true
+    evt_nl_dragons_hoard   = $true
+    evt_nl_food            = $true
+    evt_nl_dakoi           = $true
+    evt_nl_garth           = $true
+    evt_nl_mudman          = $true
     evt_jesters            = $true
     evt_jubilee            = $true
     evt_zenithar           = $true
@@ -467,7 +484,23 @@ $script:CanonicalEventRows = @(
     @{ id = 'evt_witches_crow';       label = 'Event: Crowborne Horror' },
     @{ id = 'evt_witches_hollowjack'; label = 'Event: Hollowjack' },
     @{ id = 'evt_old_life';           label = 'Event: Old Life' },
-    @{ id = 'evt_new_life';           label = 'Event: New Life' },
+    @{ id = 'evt_nl_castle_charm';    label = 'Breda: Castle Charm' },
+    @{ id = 'evt_nl_fish_boon';       label = 'Breda: Fish Boon Feast' },
+    @{ id = 'evt_nl_five_clawed';     label = 'Breda: Five-Clawed Guile' },
+    @{ id = 'evt_nl_lava_foot';       label = 'Breda: Lava Foot Stomp' },
+    @{ id = 'evt_nl_mud_ball';        label = 'Breda: Mud Ball Merriment' },
+    @{ id = 'evt_nl_signal_fire';     label = 'Breda: Signal Fire Sprint' },
+    @{ id = 'evt_nl_snow_bear';       label = 'Breda: Snow Bear Plunge' },
+    @{ id = 'evt_nl_stonetooth';      label = 'Breda: Stonetooth Bash' },
+    @{ id = 'evt_nl_war_orphan';      label = "Breda: War Orphan's Sojourn" },
+    @{ id = 'evt_nl_betnikh';         label = "Anicus: Betnikh's Boon" },
+    @{ id = 'evt_nl_cold_war';        label = 'Anicus: Cold War' },
+    @{ id = 'evt_nl_desert_sea';      label = 'Anicus: Desert and the Sea' },
+    @{ id = 'evt_nl_dragons_hoard';   label = "Anicus: Dragon's Hoard" },
+    @{ id = 'evt_nl_food';            label = 'Anicus: Food for New Life' },
+    @{ id = 'evt_nl_dakoi';           label = 'Anicus: Hunt for Dakoi' },
+    @{ id = 'evt_nl_garth';           label = 'Anicus: Judgment of Garth' },
+    @{ id = 'evt_nl_mudman';          label = 'Anicus: The Mudman' },
     @{ id = 'evt_jesters';            label = "Event: Jester's Festival" },
     @{ id = 'evt_jubilee';            label = 'Event: Anniversary Jubilee' },
     @{ id = 'evt_zenithar';           label = 'Event: Zeal of Zenithar' }
@@ -555,7 +588,18 @@ function Is-CharColHidden {
 function Is-SeasonalHolidayEvent {
     param([string]$EvtKey)
     if ($script:SeasonalHolidayEvents.ContainsKey($EvtKey)) { return $true }
-    return ($EvtKey.StartsWith('evt_holiday_'))
+    return ($EvtKey.StartsWith('evt_holiday_') -or $EvtKey.StartsWith('evt_nl_'))
+}
+
+function Get-SeasonalFestivalGroup {
+    param([string]$EvtKey)
+    if ($EvtKey -eq 'evt_new_life' -or $EvtKey -eq 'evt_old_life' -or $EvtKey.StartsWith('evt_nl_')) {
+        return 'new_life'
+    }
+    if ($EvtKey -eq 'evt_witches_crow' -or $EvtKey -eq 'evt_witches_hollowjack') {
+        return 'witches'
+    }
+    return $EvtKey
 }
 
 function Get-OrderedCharIds {
@@ -1846,6 +1890,7 @@ foreach ($tab in $tabs) {
         @{ prefix = 'zone_'; field = 'zoneDailies';  secId = '_sec_zones';  secLabel = 'ZONE DAILIES';  checkSeasonal = $false }
     )) {
         $catalog = @{}
+        $activeFestivalGroups = @{}
         foreach ($ch in $charArr) {
             $map = Get-Val $ch.rec $dynSpec.field $null
             if (-not (Is-Table $map)) { continue }
@@ -1857,8 +1902,9 @@ foreach ($tab in $tabs) {
                     $catalog[$k] = [PSCustomObject]@{ id = $k; label = (Get-Str $rec 'label' $k); byChar = @{}; recentlyActive = $false }
                 }
                 $catalog[$k].byChar[$ch.charId] = $rec
-                if ($dynSpec.checkSeasonal -and (-not $catalog[$k].recentlyActive) -and (Is-EventRecRecentlyActive $rec $todayKey)) {
+                if ($dynSpec.checkSeasonal -and (Is-EventRecRecentlyActive $rec $todayKey)) {
                     $catalog[$k].recentlyActive = $true
+                    $activeFestivalGroups[(Get-SeasonalFestivalGroup $k)] = $true
                 }
             }
         }
@@ -1876,35 +1922,48 @@ foreach ($tab in $tabs) {
             }
         }
         # Server-wide scan for seasonal event recent activity (matches RowBuilder.lua)
-        if ($dynSpec.checkSeasonal -and $catalog.Count -gt 0) {
-            $needScan = $false
-            foreach ($info in $catalog.Values) {
-                if ((Is-SeasonalHolidayEvent $info.id) -and -not $info.recentlyActive) { $needScan = $true; break }
-            }
-            if ($needScan) {
-                foreach ($otherAcct in $srvAccts.Values) {
-                    $otherChars = Get-Val $otherAcct 'characters' $null
-                    if (-not (Is-Table $otherChars)) { continue }
-                    foreach ($otherCh in $otherChars.Values) {
-                        $omap = Get-Val $otherCh $dynSpec.field $null
-                        if (-not (Is-Table $omap)) { continue }
-                        foreach ($info in $catalog.Values) {
-                            if (-not $info.recentlyActive -and $omap.Contains($info.id)) {
-                                if (Is-EventRecRecentlyActive $omap[$info.id] $todayKey) { $info.recentlyActive = $true }
-                            }
+        if ($dynSpec.checkSeasonal) {
+            foreach ($otherAcct in $srvAccts.Values) {
+                $otherChars = Get-Val $otherAcct 'characters' $null
+                if (-not (Is-Table $otherChars)) { continue }
+                foreach ($otherCh in $otherChars.Values) {
+                    $omap = Get-Val $otherCh $dynSpec.field $null
+                    if (-not (Is-Table $omap)) { continue }
+                    foreach ($okObj in $omap.Keys) {
+                        $ok = [string]$okObj
+                        if (Is-EventRecRecentlyActive $omap[$okObj] $todayKey) {
+                            if ($catalog.ContainsKey($ok)) { $catalog[$ok].recentlyActive = $true }
+                            $activeFestivalGroups[(Get-SeasonalFestivalGroup $ok)] = $true
                         }
+                    }
+                }
+            }
+            if ($showAllRows) {
+                foreach ($ce in $script:CanonicalEventRows) {
+                    if (-not $catalog.ContainsKey($ce.id)) {
+                        $catalog[$ce.id] = [PSCustomObject]@{ id = $ce.id; label = $ce.label; byChar = @{}; recentlyActive = $false; activeFestival = $false }
+                    }
+                }
+            }
+            foreach ($ce in $script:CanonicalEventRows) {
+                if ($activeFestivalGroups.ContainsKey((Get-SeasonalFestivalGroup $ce.id))) {
+                    if (-not $catalog.ContainsKey($ce.id)) {
+                        $catalog[$ce.id] = [PSCustomObject]@{ id = $ce.id; label = $ce.label; byChar = @{}; recentlyActive = $true; activeFestival = $true }
+                    } else {
+                        Add-Member -InputObject $catalog[$ce.id] -NotePropertyName 'activeFestival' -NotePropertyValue $true -Force
                     }
                 }
             }
         }
 
         $visEntries = @($catalog.Values | Where-Object {
-            $showAllRows -or ((Should-ShowDynamicRow $_.byChar $charArr $todayKey $_.id) -and -not (Is-RowHidden $_.id))
+            $isActFest = $dynSpec.checkSeasonal -and ($_.PSObject.Properties['activeFestival'] -and $_.activeFestival -eq $true)
+            $showAllRows -or (($isActFest -or (Should-ShowDynamicRow $_.byChar $charArr $todayKey $_.id)) -and -not (Is-RowHidden $_.id))
         } | Sort-Object label, id)
 
         $dynRows = New-Object System.Collections.Generic.List[object]
         foreach ($ent in $visEntries) {
-            $isAvail = (-not $dynSpec.checkSeasonal) -or (-not (Is-SeasonalHolidayEvent $ent.id)) -or $ent.recentlyActive
+            $isAvail = (-not $dynSpec.checkSeasonal) -or (-not (Is-SeasonalHolidayEvent $ent.id)) -or $ent.recentlyActive -or $activeFestivalGroups.ContainsKey((Get-SeasonalFestivalGroup $ent.id))
             $evalOpts = if ($dynSpec.checkSeasonal) { @{ title = $ent.label; isAvailable = $isAvail } } else { @{ title = $ent.label } }
             $eid = $ent.id; $efield = $dynSpec.field
             $r = Build-EvalRow $eid $ent.label { param($ch, $i) Eval-StandardDailyTask $ch.rec (Get-Val (Get-Val $ch.rec $efield $null) $eid $null) $eid $todayKey $evalOpts $todayStr }

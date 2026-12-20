@@ -275,6 +275,23 @@
     evt_witches_hollowjack: true,
     evt_old_life: true,
     evt_new_life: true,
+    evt_nl_castle_charm: true,
+    evt_nl_fish_boon: true,
+    evt_nl_five_clawed: true,
+    evt_nl_lava_foot: true,
+    evt_nl_mud_ball: true,
+    evt_nl_signal_fire: true,
+    evt_nl_snow_bear: true,
+    evt_nl_stonetooth: true,
+    evt_nl_war_orphan: true,
+    evt_nl_betnikh: true,
+    evt_nl_cold_war: true,
+    evt_nl_desert_sea: true,
+    evt_nl_dragons_hoard: true,
+    evt_nl_food: true,
+    evt_nl_dakoi: true,
+    evt_nl_garth: true,
+    evt_nl_mudman: true,
     evt_jesters: true,
     evt_jubilee: true,
     evt_zenithar: true,
@@ -293,7 +310,23 @@
     { id: "evt_witches_crow", label: "Event: Crowborne Horror" },
     { id: "evt_witches_hollowjack", label: "Event: Hollowjack" },
     { id: "evt_old_life", label: "Event: Old Life" },
-    { id: "evt_new_life", label: "Event: New Life" },
+    { id: "evt_nl_castle_charm", label: "Breda: Castle Charm" },
+    { id: "evt_nl_fish_boon", label: "Breda: Fish Boon Feast" },
+    { id: "evt_nl_five_clawed", label: "Breda: Five-Clawed Guile" },
+    { id: "evt_nl_lava_foot", label: "Breda: Lava Foot Stomp" },
+    { id: "evt_nl_mud_ball", label: "Breda: Mud Ball Merriment" },
+    { id: "evt_nl_signal_fire", label: "Breda: Signal Fire Sprint" },
+    { id: "evt_nl_snow_bear", label: "Breda: Snow Bear Plunge" },
+    { id: "evt_nl_stonetooth", label: "Breda: Stonetooth Bash" },
+    { id: "evt_nl_war_orphan", label: "Breda: War Orphan's Sojourn" },
+    { id: "evt_nl_betnikh", label: "Anicus: Betnikh's Boon" },
+    { id: "evt_nl_cold_war", label: "Anicus: Cold War" },
+    { id: "evt_nl_desert_sea", label: "Anicus: Desert and the Sea" },
+    { id: "evt_nl_dragons_hoard", label: "Anicus: Dragon's Hoard" },
+    { id: "evt_nl_food", label: "Anicus: Food for New Life" },
+    { id: "evt_nl_dakoi", label: "Anicus: Hunt for Dakoi" },
+    { id: "evt_nl_garth", label: "Anicus: Judgment of Garth" },
+    { id: "evt_nl_mudman", label: "Anicus: The Mudman" },
     { id: "evt_jesters", label: "Event: Jester's Festival" },
     { id: "evt_jubilee", label: "Event: Anniversary Jubilee" },
     { id: "evt_zenithar", label: "Event: Zeal of Zenithar" }
@@ -696,7 +729,18 @@
       return getVal(hiddenCharCols, server + ":" + normalizeAccountName(acct) + ":" + cid, false) === true;
     }
     function isSeasonalHolidayEvent(evtKey) {
-      return Boolean(SEASONAL_HOLIDAY_EVENTS[evtKey]) || evtKey.indexOf("evt_holiday_") === 0;
+      return Boolean(SEASONAL_HOLIDAY_EVENTS[evtKey])
+        || evtKey.indexOf("evt_holiday_") === 0
+        || evtKey.indexOf("evt_nl_") === 0;
+    }
+    function getSeasonalFestivalGroup(evtKey) {
+      if (evtKey === "evt_new_life" || evtKey === "evt_old_life" || evtKey.indexOf("evt_nl_") === 0) {
+        return "new_life";
+      }
+      if (evtKey === "evt_witches_crow" || evtKey === "evt_witches_hollowjack") {
+        return "witches";
+      }
+      return evtKey;
     }
 
     function getOrderedCharIds(acctRec) {
@@ -1857,6 +1901,7 @@
         { prefix: "zone_", field: "zoneDailies", secId: "_sec_zones", secLabel: "ZONE DAILIES", checkSeasonal: false }
       ].forEach(function (dyn) {
         var catalog = Object.create(null);
+        var activeFestivalGroups = Object.create(null);
         chars.forEach(function (ch) {
           var map = getVal(ch.rec, dyn.field, null);
           if (!isObj(map)) { return; }
@@ -1867,8 +1912,9 @@
               catalog[k] = { id: k, label: getStr(rec, "label", k), byChar: Object.create(null), recentlyActive: false };
             }
             catalog[k].byChar[ch.charId] = rec;
-            if (dyn.checkSeasonal && !catalog[k].recentlyActive && isEventRecRecentlyActive(rec, todayKey)) {
+            if (dyn.checkSeasonal && isEventRecRecentlyActive(rec, todayKey)) {
               catalog[k].recentlyActive = true;
+              activeFestivalGroups[getSeasonalFestivalGroup(k)] = true;
             }
           });
         });
@@ -1884,33 +1930,50 @@
           }
         });
         if (dyn.checkSeasonal) {
-          var catKeys = ownKeys(catalog);
-          var needScan = catKeys.some(function (k) { return isSeasonalHolidayEvent(k) && !catalog[k].recentlyActive; });
-          if (needScan) {
-            ownKeys(srvAccts).forEach(function (oak) {
-              var ochMap = getVal(srvAccts[oak], "characters", null);
-              if (!isObj(ochMap)) { return; }
-              ownKeys(ochMap).forEach(function (ocid) {
-                var omap = getVal(ochMap[ocid], dyn.field, null);
-                if (!isObj(omap)) { return; }
-                catKeys.forEach(function (ck) {
-                  if (!catalog[ck].recentlyActive && isObj(omap[ck]) && isEventRecRecentlyActive(omap[ck], todayKey)) {
-                    catalog[ck].recentlyActive = true;
-                  }
-                });
+          ownKeys(srvAccts).forEach(function (oak) {
+            var ochMap = getVal(srvAccts[oak], "characters", null);
+            if (!isObj(ochMap)) { return; }
+            ownKeys(ochMap).forEach(function (ocid) {
+              var omap = getVal(ochMap[ocid], dyn.field, null);
+              if (!isObj(omap)) { return; }
+              ownKeys(omap).forEach(function (ok) {
+                if (isObj(omap[ok]) && isEventRecRecentlyActive(omap[ok], todayKey)) {
+                  if (catalog[ok]) { catalog[ok].recentlyActive = true; }
+                  activeFestivalGroups[getSeasonalFestivalGroup(ok)] = true;
+                }
               });
             });
+          });
+          if (showAllRows) {
+            CANONICAL_EVENT_ROWS.forEach(function (ce) {
+              if (!catalog[ce.id]) {
+                catalog[ce.id] = { id: ce.id, label: ce.label, byChar: Object.create(null), recentlyActive: false };
+              }
+            });
           }
+          CANONICAL_EVENT_ROWS.forEach(function (ce) {
+            if (activeFestivalGroups[getSeasonalFestivalGroup(ce.id)]) {
+              if (!catalog[ce.id]) {
+                catalog[ce.id] = { id: ce.id, label: ce.label, byChar: Object.create(null), recentlyActive: true, activeFestival: true };
+              } else {
+                catalog[ce.id].activeFestival = true;
+              }
+            }
+          });
         }
         var visEntries = ownKeys(catalog)
           .map(function (k) { return catalog[k]; })
-          .filter(function (ent) { return showAllRows || (shouldShowDynamicRow(ent.byChar, chars, todayKey, ent.id) && !isRowHidden(ent.id)); })
+          .filter(function (ent) {
+            var isActFest = dyn.checkSeasonal && ent.activeFestival === true;
+            return showAllRows || ((isActFest || shouldShowDynamicRow(ent.byChar, chars, todayKey, ent.id)) && !isRowHidden(ent.id));
+          })
           .sort(function (a, b) {
             if (a.label !== b.label) { return a.label < b.label ? -1 : 1; }
             return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
           });
         var dynRows = visEntries.map(function (ent) {
-          var isAvail = (!dyn.checkSeasonal) || (!isSeasonalHolidayEvent(ent.id)) || ent.recentlyActive;
+          var isAvail = (!dyn.checkSeasonal) || (!isSeasonalHolidayEvent(ent.id))
+            || ent.recentlyActive || Boolean(activeFestivalGroups[getSeasonalFestivalGroup(ent.id)]);
           var eOpts = dyn.checkSeasonal ? { title: ent.label, isAvailable: isAvail } : { title: ent.label };
           return buildRow(ent.id, ent.label, function (ch) {
             return evalStandardDailyTask(ch.rec, getVal(getVal(ch.rec, dyn.field, null), ent.id, null), ent.id, todayKey, eOpts, todayStr);
