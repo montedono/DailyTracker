@@ -92,6 +92,12 @@ Open via the header gear icon, [B]/dt settings[/B], Gamepad [I]Actions -> Settin
 [/LIST]
 [/SPOILER]
 
+[SIZE=3][B]Credits & AI Disclosure[/B][/SIZE]
+[LIST]
+[*][B]AI-Assisted Development:[/B] Portions of this addon's code, documentation, and offline viewer scripts were written with the assistance of AI coding tools and reviewed/tested in-game by the author.
+[*][B]Optional Library Credits:[/B] Thanks to the ESOUI community authors of [I]LibAddonMenu-2.0[/I], [I]LibHarvensAddonSettings[/I], [I]LibServerResetTime[/I], [I]LibExtendedJournal[/I], [I]LibQuestData[/I], and [I]LibMultiAccountSets[/I] for their optional integrations.
+[/LIST]
+
 [SIZE=3][B]License & Legal Disclaimer[/B][/SIZE]
 Released under the [B]MIT License[/B] (Copyright © 2026 @Montedono).
 [SIZE=1]This Add-on is not created by, affiliated with or sponsored by ZeniMax Media Inc. or its affiliates. The Elder Scrolls® and related logos are registered trademarks or trademarks of ZeniMax Media Inc. in the United States and/or other countries. All rights reserved. Full terms: [URL="https://account.elderscrollsonline.com/add-on-terms"]https://account.elderscrollsonline.com/add-on-terms[/URL][/SIZE]

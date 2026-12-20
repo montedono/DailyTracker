@@ -5,7 +5,7 @@
 ## Version: 1.1.0
 ## AddOnVersion: 101000
 ## SavedVariables: DailyTrackerData
-## OptionalDependsOn: LibAddonMenu-2.0>=41 LibHarvensAddonSettings LibServerResetTime>=200000 LibExtendedJournal LibQuestData>=279 LibMultiAccountSets
+## OptionalDependsOn: LibAddonMenu-2.0 LibHarvensAddonSettings LibServerResetTime LibExtendedJournal LibQuestData LibMultiAccountSets
 
 ; Copyright (c) 2026 @Montedono
 ; SPDX-License-Identifier: MIT

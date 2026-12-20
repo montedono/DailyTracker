@@ -383,22 +383,9 @@ function Trackers.RegisterMinimalEvents()
         I.RegisterQuestEvents()
     end
 
-    -- Account currency updates (Undaunted Keys & Transmute Crystals; filtered in C++ when supported)
+    -- Account currency updates (Undaunted Keys & Transmute Crystals)
     if EVENT_CURRENCY_UPDATE then
-        if REGISTER_FILTER_CURRENCY_TYPE and EVENT_MANAGER.AddFilterForEvent then
-            if CURT_UNDAUNTED_KEYS ~= nil then
-                local nsKeys = DT.name .. "_CurrencyKeys"
-                EVENT_MANAGER:RegisterForEvent(nsKeys, EVENT_CURRENCY_UPDATE, OnCurrencyUpdate)
-                EVENT_MANAGER:AddFilterForEvent(nsKeys, EVENT_CURRENCY_UPDATE, REGISTER_FILTER_CURRENCY_TYPE, CURT_UNDAUNTED_KEYS)
-            end
-            if CURT_CHAOTIC_CREATIA ~= nil then
-                local nsTransmute = DT.name .. "_CurrencyTransmute"
-                EVENT_MANAGER:RegisterForEvent(nsTransmute, EVENT_CURRENCY_UPDATE, OnCurrencyUpdate)
-                EVENT_MANAGER:AddFilterForEvent(nsTransmute, EVENT_CURRENCY_UPDATE, REGISTER_FILTER_CURRENCY_TYPE, CURT_CHAOTIC_CREATIA)
-            end
-        else
-            EVENT_MANAGER:RegisterForEvent(DT.name, EVENT_CURRENCY_UPDATE, OnCurrencyUpdate)
-        end
+        EVENT_MANAGER:RegisterForEvent(DT.name, EVENT_CURRENCY_UPDATE, OnCurrencyUpdate)
     end
 
     if I.RegisterMailAndChatterEvents then

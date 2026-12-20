@@ -610,10 +610,6 @@ local function ClassifyResearchScrollSlot(bagId, slot)
         if ITEMTYPE_CROWN_ITEM and itemType == ITEMTYPE_CROWN_ITEM then
             return nil
         end
-        if SPECIALIZED_ITEMTYPE_TROPHY_RESEARCH_SCROLL and specType == SPECIALIZED_ITEMTYPE_TROPHY_RESEARCH_SCROLL then
-            local rawName = GetItemName(bagId, slot)
-            return MatchResearchCraftFromName(SafeLower(rawName or "")) or "all"
-        end
         if SPECIALIZED_ITEMTYPE_TROPHY_SCROLL and specType == SPECIALIZED_ITEMTYPE_TROPHY_SCROLL then
             local rawName = GetItemName(bagId, slot)
             if rawName and rawName ~= "" then
