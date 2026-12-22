@@ -3,13 +3,14 @@
 
 [B]Author:[/B] @Montedono  |  [B]Version:[/B] 1.1.2  |  [B]API Version:[/B] 101051 / 101052
 [B]AI Disclosure:[/B] Portions of this addon's code, documentation, and offline viewer scripts were created with the assistance of AI coding tools and reviewed and tested in-game by the author.
+[B]Required Dependency:[/B] [B]LibServerResetTime[/B] (>= 2.0.0 / 200000)
 
 [SIZE=4][B][COLOR="#88CCFF"]Overview[/COLOR][/B][/SIZE]
 [B]DailyTracker[/B] gives you a clean, spreadsheet-style dashboard across [B]all accounts and characters[/B] — spanning [B]NA, EU, and PTS[/B] with accurate per-server UTC daily resets, shipped with a unified [I]DailyTracker.addon[/I] manifest for [B]PC Keyboard, PC Gamepad, and Console (PS5 / Xbox)[/B]. It is engineered for near-zero overhead with no continuous [I]OnUpdate[/I] polling loops, no idle work while closed, and zone-scoped listeners for Dragonguard Sanctum and your Primary Home.
 
 [SIZE=4][B][COLOR="#88CCFF"]Highlights[/COLOR][/B][/SIZE]
 [LIST]
-[*][B]PC Keyboard, PC Gamepad & Console Ready:[/B] Unified [I]DailyTracker.addon[/I] manifest with zero required dependencies, native Gamepad UI registered under [I]Journal -> DailyTracker[/I] in [I]MAIN_MENU_GAMEPAD[/I], 2D D-Pad & Left Stick navigation, live [I]GAMEPAD_RIGHT_TOOLTIP[/I] details, contextual Actions dialog, and [B]LibHarvensAddonSettings[/B] support.
+[*][B]PC Keyboard, PC Gamepad & Console Ready:[/B] Unified [I]DailyTracker.addon[/I] manifest with native Gamepad UI registered under [I]Journal -> DailyTracker[/I] in [I]MAIN_MENU_GAMEPAD[/I], 2D D-Pad & Left Stick navigation, live [I]GAMEPAD_RIGHT_TOOLTIP[/I] details, contextual Actions dialog, and [B]LibHarvensAddonSettings[/B] support.
 [*][B]Multi-Account & NA/EU/PTS Megaservers:[/B] Shared [I]DailyTrackerData[/I] with dedicated Primary & Alternate tabs (one-time login auto-assign), combined Vanity tabs, and exact UTC reset boundaries (10:00 UTC NA/PTS, 03:00 UTC EU).
 [*][B]Auto-Hiding TO DO Section:[/B] Automatically mirrors rows with active [COLOR="#F08228"][B]TURN IN[/B][/COLOR] quests or [COLOR="#EE7777"][B]DO THIS[/B][/COLOR] flags to the top of character pages (even when home sections are collapsed), with off-screen [B]<N / >M[/B] indicators.
 [*][B]Crafting, Trait Research & Riding:[/B] 7-segment [B]BCWJAEP[/B] Writs (rotation-cycle-aware banked writs) & Leveled mastery, 4-segment [B]BCWJ[/B] Trait Research with [COLOR="#5C94A8"][B][ENOUGH][/B][/COLOR] styling (configurable per-character optional traits), 20h Research Scroll cooldowns, and Riding ([I]AVAIL[/I] / [I]MM/DD[/I] + [I]NN/NN/NN[/I] or [I]MAX[/I]).
@@ -20,12 +21,19 @@
 [/LIST]
 
 [SIZE=4][B][COLOR="#88CCFF"]Dependencies[/COLOR][/B][/SIZE]
-All dependencies are [B]optional[/B] — DailyTracker runs standalone with a built-in UTC server-reset fallback:
+[B]Required Dependency (Keyboard, Gamepad & Console):[/B]
 [LIST]
-[*][B]Settings (Recommended):[/B] [B]LibAddonMenu-2.0[/B] (>= 41, PC Keyboard settings) and/or [B]LibHarvensAddonSettings[/B] (PC Gamepad & Console settings)
-[*][B]Optional Enhancements:[/B] [B]LibServerResetTime[/B] (>= 200000, server reset sync), [B]LibMultiAccountSets[/B] (PC cross-account Stickerbook), [B]LibExtendedJournal[/B] (Extended Journal tab), [B]LibQuestData[/B] (>= 279, non-EN title enrichment & [B]/dt verifyids[/B])
+[*][B]LibServerResetTime[/B] (>= 200000) — Provides exact NA / EU / PTS megaserver daily reset timestamps and fires a live rollover callback at reset so the grid updates automatically without reloading.
 [/LIST]
-[COLOR="#EED044"][B]Out-of-Date Library Note (API 101051 / 101052):[/B][/COLOR] Several optional libraries may still target an earlier APIVersion while remaining fully compatible. If any library shows out-of-date in ESO's Add-Ons menu, check [B]"Allow Out-of-Date Add-ons"[/B].
+[B]Optional Dependencies:[/B]
+[LIST]
+[*][B]LibAddonMenu-2.0[/B] [I](PC Keyboard)[/I] — Adds the in-game settings panel under [I]Settings -> Addons -> DailyTracker[/I] (also opened via the header gear icon or [B]/dt settings[/B]).
+[*][B]LibHarvensAddonSettings[/B] [I](PC Gamepad & Console)[/I] — Adds the native Gamepad / Console settings panel under [I]Settings -> Addons -> DailyTracker[/I] (also opened via [I]Actions -> Settings[/I] or [B]/dt settings[/B]).
+[*][B]LibMultiAccountSets[/B] [I](PC Keyboard & Gamepad)[/I] — Populates the cross-account [B]Stickerbook[/B] tab (completion counts, percentages, and curated Undaunted Coffer progress) across all of your accounts on a server.
+[*][B]LibQuestData[/B] [I](Keyboard, Gamepad & Console)[/I] — Improves quest classification on non-English clients, resolves missing quest IDs and repeatable types, and powers [B]/dt verifyids[/B] catalog verification.
+[*][B]LibExtendedJournal[/B] [I](PC Keyboard)[/I] — Lets you dock DailyTracker as a tab inside the [B]Extended Journal[/B] window instead of a standalone floating window.
+[/LIST]
+[COLOR="#EED044"][B]Out-of-Date Library Note (API 101051 / 101052):[/B][/COLOR] Several libraries may still target an earlier APIVersion while remaining fully compatible. If any library shows out-of-date in ESO's Add-Ons menu, check [B]"Allow Out-of-Date Add-ons"[/B].
 
 [SIZE=4][B][COLOR="#88CCFF"]Slash Commands & Controls[/COLOR][/B][/SIZE]
 All subcommands work with both [B]/dt[/B] (if unclaimed) and [B]/dailytracker[/B]:
@@ -95,7 +103,7 @@ Open via the header gear icon, [B]/dt settings[/B], Gamepad [I]Actions -> Settin
 
 [SIZE=3][B]Credits[/B][/SIZE]
 [LIST]
-[*][B]Optional Library Credits:[/B] Thanks to the ESOUI community authors of [I]LibAddonMenu-2.0[/I], [I]LibHarvensAddonSettings[/I], [I]LibServerResetTime[/I], [I]LibExtendedJournal[/I], [I]LibQuestData[/I], and [I]LibMultiAccountSets[/I] for their optional integrations.
+[*][B]Library Credits:[/B] Thanks to the ESOUI community authors of [I]LibAddonMenu-2.0[/I], [I]LibHarvensAddonSettings[/I], [I]LibServerResetTime[/I], [I]LibExtendedJournal[/I], [I]LibQuestData[/I], and [I]LibMultiAccountSets[/I] for their libraries and integrations.
 [/LIST]
 
 [SIZE=3][B]License & Legal Disclaimer[/B][/SIZE]
