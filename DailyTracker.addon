@@ -2,8 +2,8 @@
 ## Description: Low-overhead multi-account daily, transmute, event, zone, skill-line, and mail-expiration tracker.
 ## Author: @Montedono
 ## APIVersion: 101051 101052
-## Version: 1.1.2
-## AddOnVersion: 101002
+## Version: 1.1.3
+## AddOnVersion: 101003
 ## SavedVariables: DailyTrackerData
 ## DependsOn: LibServerResetTime>=200000
 ## OptionalDependsOn: LibAddonMenu-2.0 LibHarvensAddonSettings LibExtendedJournal LibQuestData LibMultiAccountSets

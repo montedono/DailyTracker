@@ -1,3 +1,9 @@
+[B]v1.1.3[/B]
+[LIST]
+[*][B]Legacy New Life Migration:[/B] Added a one-time SavedVariables migration that moves pre-v1.1.0 aggregate [I]Event: New Life[/I] records into their individual [B]Breda[/B] / [B]Anicus[/B] quest rows and cleans up stale aggregate overrides and pins so the obsolete [I]Event: New Life[/I] row no longer shows [I]AVAIL[/I] alongside the individual rows.
+[*][B]Dependencies & Description:[/B] Promoted [B]LibServerResetTime[/B] (>= 200000) to a required dependency in [I]DailyTracker.addon[/I] and expanded the ESOUI Dependencies & Credits documentation.
+[/LIST]
+
 [B]v1.1.2[/B]
 [LIST]
 [*][B]ESOUI Best Practices & API Cleanup:[/B] Removed unnecessary [I]or[/I] fallbacks on documented ESO API calls across 9 Lua files, removed unnecessary [I]pcall[/I] around [I]GetCVar("Language.2")[/I], and added a [I]REGISTER_FILTER_ADDON_NAME[/I] C++ event filter on [I]EVENT_ADD_ON_LOADED[/I].

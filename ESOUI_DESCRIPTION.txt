@@ -1,7 +1,7 @@
 [SIZE=5][B][COLOR="#E8D49E"]DailyTracker[/COLOR][/B][/SIZE]
 [I]Low-overhead multi-account & multi-server daily, crafting, trait research, transmute, event, zone, skill-line, set station, stickerbook, and mail-expiration tracker for ESO (PC Keyboard, PC Gamepad & Console PS5 / Xbox).[/I]
 
-[B]Author:[/B] @Montedono  |  [B]Version:[/B] 1.1.2  |  [B]API Version:[/B] 101051 / 101052
+[B]Author:[/B] @Montedono  |  [B]Version:[/B] 1.1.3  |  [B]API Version:[/B] 101051 / 101052
 [B]AI Disclosure:[/B] Portions of this addon's code, documentation, and offline viewer scripts were created with the assistance of AI coding tools and reviewed and tested in-game by the author.
 [B]Required Dependency:[/B] [B]LibServerResetTime[/B] (>= 2.0.0 / 200000)
 
